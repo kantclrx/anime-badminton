@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Badminton: Stage 1</title>
+<meta name="claude:search" content="Anime-style badminton prototype, stage 1: rally against a bot and fool it with feints. Plays on a phone in landscape or on a computer, with a practice mode and three bot levels.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,600;1,700;1,800&display=swap">
+<style>
+:root{--ink:#12163a;--paper:#fff6e8;--hot:#ff4a2e;--cool:#1a9df0;--sun:#ffcf3d;--l:max(14px,env(safe-area-inset-left));--r:max(14px,env(safe-area-inset-right));--t:max(8px,env(safe-area-inset-top));--b:max(12px,env(safe-area-inset-bottom));color-scheme:dark}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:#1b2050;color:#fff;font:400 16px/1.45 Kanit,"Noto Sans Thai",sans-serif}
+#game{position:fixed;inset:0;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+[hidden]{display:none!important}
+.big{font-weight:800;font-style:italic;line-height:1.1}
+/* คะแนน */
+#score{position:absolute;top:var(--t);left:50%;transform:translateX(-50%);display:flex;align-items:stretch;pointer-events:none;filter:drop-shadow(0 3px 0 rgba(10,12,40,.45))}
+#score>div{display:flex;align-items:center;gap:10px;padding:3px 14px;transform:skewX(-12deg);background:var(--ink)}
+#score>div>*{transform:skewX(12deg)}
+#score .me{background:#1f6fe0}#score .foe{background:#d42a48}
+#score b{font-size:27px;font-weight:800;font-style:italic;font-variant-numeric:tabular-nums;min-width:1.1em;text-align:center;line-height:1.25}
+#score span{white-space:nowrap;font-size:14px;font-weight:600}
+#score .sv::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--sun);display:block}
+#score .foe.sv{flex-direction:row}
+.stam{position:absolute;top:calc(var(--t) + 47px);width:104px;height:7px;background:rgba(10,12,40,.6);transform:skewX(-12deg);pointer-events:none;overflow:hidden}
+.stam i{display:block;height:100%;background:#8df06a;transform-origin:0 0}.stam.low i{background:#ffb02e}
+#stMe{left:calc(50% - 112px)}#stFoe{left:calc(50% + 8px)}#stFoe i{transform-origin:100% 0}
+.tool{position:absolute;top:var(--t);min-width:44px;height:44px;border-radius:10px;background:rgba(18,22,58,.72);font-weight:600;font-size:14px;padding:0 12px}
+#pause{right:var(--r)}
+/* ปุ่ม */
+#pad{position:absolute;left:0;top:60px;bottom:0;width:50%}
+#stick{position:absolute;left:calc(var(--l) + 82px);top:calc(100% - var(--b) - 82px);width:108px;height:108px;margin:-54px;border-radius:50%;border:3px solid rgba(255,255,255,.5);background:rgba(18,22,58,.28);pointer-events:none}
+#stick.on{border-color:#fff}
+#game #stick{position:fixed;top:calc(100vh - var(--b) - 82px)}
+#nub{position:absolute;inset:27px;border-radius:50%;background:rgba(255,255,255,.88)}
+.act{position:absolute;border-radius:50%;display:grid;place-content:center;text-align:center;touch-action:none;border:4px solid rgba(255,255,255,.92);box-shadow:0 5px 0 rgba(10,12,40,.45)}
+.act b{font-size:24px;font-weight:800;font-style:italic;line-height:1}.act small{font-size:12px;font-weight:600;line-height:1.2;margin-top:3px}
+.act.on{transform:translateY(4px);box-shadow:0 1px 0 rgba(10,12,40,.45)}
+#hard{width:104px;height:104px;right:calc(var(--r) + 4px);bottom:calc(var(--b) + 62px);background:var(--hot)}
+#soft{width:92px;height:92px;right:calc(var(--r) + 112px);bottom:var(--b);background:var(--cool)}
+#keys{position:absolute;left:var(--l);bottom:var(--b);font-size:14px;background:rgba(18,22,58,.75);padding:6px 12px;border-radius:8px}
+.keysmode #pad,.keysmode .act,.keysmode #stick{display:none}
+/* ข้อความในสนาม */
+.pop{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-style:italic;font-size:26px;white-space:nowrap;pointer-events:none;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;animation:pop .95s cubic-bezier(.2,1.6,.4,1) both}
+.pop.xl{font-size:clamp(34px,9vh,54px);-webkit-text-stroke-width:9px}
+@keyframes pop{0%{opacity:0;scale:.4}14%{opacity:1;scale:1.12}24%{scale:1}78%{opacity:1;translate:0 -8px}100%{opacity:0;translate:0 -20px}}
+#why{position:absolute;left:50%;bottom:var(--b);transform:translateX(-50%);width:max-content;max-width:min(46vw,460px);text-align:center;background:rgba(18,22,58,.9);border-left:6px solid var(--c,#fff);padding:8px 18px;pointer-events:none}
+#why b{display:block;font-size:22px;font-weight:800;font-style:italic;color:var(--c)}#why span{font-size:16px}
+#goal{position:absolute;left:var(--l);top:var(--t);max-width:min(40vw,330px);background:rgba(18,22,58,.86);padding:8px 14px;pointer-events:none;border-left:6px solid var(--sun)}
+#goal b{display:block;font-size:17px;font-weight:600}#goal span{font-size:14px}
+/* หน้าจอ */
+.scr{position:absolute;inset:0;overflow:auto;background:linear-gradient(100deg,rgba(18,22,58,.96) 0 46%,rgba(18,22,58,.62) 100%);padding:calc(var(--t) + 10px) calc(var(--r) + 8px) calc(var(--b) + 6px) calc(var(--l) + 10px);display:grid;align-items:center}
+.in{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px 40px;max-width:940px;width:100%;margin:auto;align-items:center}
+h1,h2{font-weight:800;font-style:italic;line-height:1.15;text-wrap:balance}h1{font-size:clamp(30px,8.6vh,46px)}h2{font-size:clamp(26px,7.5vh,40px)}
+h1 em{color:var(--sun)}
+.rules{list-style:none;padding:0;margin-top:10px;display:grid;gap:8px;font-size:15px}.rules b{font-weight:600;color:var(--sun)}
+.go{display:grid;gap:9px}
+.btn{min-height:48px;padding:8px 18px;text-align:left;font-weight:600;font-size:17px;background:#2a3180;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.btn small{font-weight:400;font-size:14px;color:#d5dbff}.btn.p{background:var(--hot);font-weight:800;font-style:italic;font-size:21px;min-height:56px}.btn.p small{color:#fff;font-style:normal}
+.btn:active{filter:brightness(1.2)}
+.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center;font-size:14px}.row .chip{min-height:44px;min-width:44px;padding:0 14px;border-radius:8px;background:rgba(255,255,255,.12);font-weight:600}.chip[aria-pressed=true]{background:#fff;color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}td{padding:4px 0;border-bottom:1px solid rgba(255,255,255,.16)}td:last-child{text-align:right;font-weight:600}
+#turn{display:none}
+@media (orientation:portrait){.in{grid-template-columns:1fr}#turn{display:block;position:absolute;left:50%;bottom:calc(var(--b) + 190px);transform:translateX(-50%);background:rgba(18,22,58,.8);padding:5px 14px;font-size:14px;pointer-events:none;white-space:nowrap}#goal{top:calc(var(--t) + 62px);max-width:80vw}#why{bottom:calc(var(--b) + 225px);max-width:88vw}.keysmode #turn{display:none}}
+@media (max-height:360px){h1{font-size:27px}.row .chip{padding:0 10px}.row{gap:6px}.rules{font-size:14px;gap:5px}.btn{min-height:44px;padding-block:5px}.btn.p{min-height:48px}.go{gap:6px}}
+@media (prefers-reduced-motion:reduce){.pop{animation:fade .95s both}@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}}
+</style>
+</head>
+<body>
+<div id="game">
+  <canvas id="c" aria-label="Badminton court"></canvas>
+  <div id="hud" hidden>
+    <div id="score"><div class="me" id="boxMe"><span>YOU</span><b id="sMe">0</b></div><div class="foe" id="boxFoe"><b id="sFoe">0</b><span id="foeName">BOT</span></div></div>
+    <div class="stam" id="stMe"><i></i></div><div class="stam" id="stFoe"><i></i></div>
+    <div id="goal" hidden><b></b><span></span></div>
+    <div id="pad"><div id="stick"><div id="nub"></div></div></div>
+    <button class="act" id="hard"><b>HARD</b><small>smash, drive</small></button>
+    <button class="act" id="soft"><b>SOFT</b><small>drop, clear</small></button>
+    <div id="keys" hidden>WASD move / aim · J hard · K soft · U/I slice</div>
+    <div id="turn">Turn your phone sideways for easier controls</div>
+    <button class="tool" id="pause">Pause</button>
+    <div id="why" hidden><b></b><span></span></div>
+  </div>
+  <div id="pops"></div>
+  <section class="scr" id="menu" hidden><div class="in">
+    <div><h1>Fake them out,<br><em>then hit the gap</em></h1>
+      <ul class="rules">
+        <li><b>Hit:</b> press HARD or SOFT as the shuttle comes. You run to it. Earlier = stronger.</li>
+        <li><b>Aim:</b> the left stick aims your swing. SOFT is a drop, SOFT + up is a deep clear.</li>
+        <li><b>Feint:</b> when your ring turns yellow, change aim or button. They see it too late.</li>
+        <li><b>Read:</b> their racket and arrow show red for hard, blue for soft. Go early, or wait and be safe.</li>
+      </ul></div>
+    <div class="go">
+      <button class="btn p" id="goPractice">Practice first <small>about 2 min</small></button>
+      <button class="btn" data-lv="easy">Easy bot <small>falls for feints</small></button>
+      <button class="btn" data-lv="mid">Medium bot <small>starts to fool you</small></button>
+      <button class="btn" data-lv="hard">Hard bot <small>learns your habits</small></button>
+      <div class="row"><span>Play to</span><button class="chip" data-to="5">5 pts</button><button class="chip" data-to="11">11 pts</button><button class="chip" id="snd">Sound: on</button></div>
+    </div></div></section>
+  <section class="scr" id="stop" hidden><div class="in"><h2>Paused</h2><div class="go"><button class="btn p" id="resume">Resume</button><button class="btn" id="snd2">Sound: on</button><button class="btn" id="quit">Back to menu</button></div></div></section>
+  <section class="scr" id="end" hidden><div class="in"><div><h2 id="endT"></h2><table id="endS"></table></div><div class="go"><button class="btn p" id="again">One more</button><button class="btn" id="home">Change level</button><button class="btn" id="copy">Copy result for Claude</button><p id="copyMsg" role="status" style="font-size:14px"></p></div></div></section>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
