@@ -2,13 +2,14 @@
 // ไฟล์นี้ไม่รู้จักเว็บหรือห้อง รับส่งเป็นก้อนข้อมูลเฉยๆ จึงทดสอบใน node ได้
 import { newWorld, step, NONE, NAMES } from './sim.js';
 import { Bot } from './bot.js';
+import { SKILLS, RIVAL, goodKit } from './skills.js';
 
-/* ---------- ปุ่ม: อัดเป็นเลข 18 บิต ทั้งสองเครื่องใช้ทิศที่ปัดแล้วเท่ากัน ---------- */
+/* ---------- ปุ่ม: อัดเป็นเลข 18 บิต (2 บิตบน = ปุ่มสกิล) ทั้งสองเครื่องใช้ทิศที่ปัดแล้วเท่ากัน ---------- */
 const G = 31, grid = v => Math.max(-G, Math.min(G, Math.round((+v || 0) * G))) + G;
-export const pack = q => grid(q.x) * 1024 + grid(q.y) * 16 + ((q.slice || 0) + 1) * 4 + (q.hard ? 2 : 0) + (q.soft ? 1 : 0);
-export const unpack = n => ({ x: (Math.min(2 * G, n >> 10 & 63) - G) / G, y: (Math.min(2 * G, n >> 4 & 63) - G) / G, hard: !!(n & 2), soft: !!(n & 1), slice: Math.min(2, n >> 2 & 3) - 1 });
+export const pack = q => (q.use & 3) * 65536 + grid(q.x) * 1024 + grid(q.y) * 16 + ((q.slice || 0) + 1) * 4 + (q.hard ? 2 : 0) + (q.soft ? 1 : 0);
+export const unpack = n => ({ x: (Math.min(2 * G, n >> 10 & 63) - G) / G, y: (Math.min(2 * G, n >> 4 & 63) - G) / G, hard: !!(n & 2), soft: !!(n & 1), slice: Math.min(2, n >> 2 & 3) - 1, use: n >> 16 & 3 });
 export const REST = pack(NONE);
-const guessFrom = n => n & ~3; // กดตีครั้งเดียว ไม่เดาว่ากดซ้ำ   ทิศเดาว่าค้างไว้
+const guessFrom = n => n & 0xFFFC; // กดตีหรือกดสกิลครั้งเดียว ไม่เดาว่ากดซ้ำ   ทิศเดาว่าค้างไว้
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 export const toText = l => l.map(n => ABC[n >> 12 & 63] + ABC[n >> 6 & 63] + ABC[n & 63]).join('');
 export const fromText = s => { const o = []; for (let i = 0; i + 2 < s.length; i += 3) { const a = ABC.indexOf(s[i]), b = ABC.indexOf(s[i + 1]), c = ABC.indexOf(s[i + 2]); if (a < 0 || b < 0 || c < 0) break; o.push(a << 12 | b << 6 | c); } return o; };
@@ -20,18 +21,18 @@ export function hash(w) { const s = JSON.stringify(bare(w)); let h = 2166136261;
 const swap = v => v === 0 ? 1 : v === 1 ? 0 : v, turned = new WeakMap(), turn = o => ({ ...o, x: -o.x, z: -o.z, vx: -o.vx, vz: -o.vz, ...(o.c === undefined ? {} : { c: -o.c }) });
 const path = o => { let t = turned.get(o); if (!t) turned.set(o, t = turn(o)); return t; }; // วัตถุเดิมได้ผลเดิม จอจึงรู้ว่ายังเป็นลูกเดียวกัน
 // ตัวเราต้องเป็นคนที่ 0 และอยู่ฝั่งใกล้เสมอ จึงหมุนสนามครึ่งรอบ
-export const flip = w => ({ ...w, score: [w.score[1], w.score[0]], server: swap(w.server), last: swap(w.last), ev: [], sh: w.sh && { ...turn(w.sh), ...(w.sh.o ? { o: path(w.sh.o) } : {}), by: swap(w.sh.by) }, p: [1, 0].map(i => { const p = w.p[i], s = p.sw; return { ...turn(p), team: swap(p.team), sw: s && { ...s, m: s.m && { ...s.m, x: -s.m.x, z: -s.m.z } } }; }) });
+export const flip = w => ({ ...w, score: [w.score[1], w.score[0]], server: swap(w.server), last: swap(w.last), ev: [], sh: w.sh && { ...turn(w.sh), ...(w.sh.o ? { o: path(w.sh.o) } : {}), ...(w.sh.lie ? { lie: path(w.sh.lie) } : {}), by: swap(w.sh.by) }, p: [1, 0].map(i => { const p = w.p[i], s = p.sw; return { ...turn(p), team: swap(p.team), sw: s && { ...s, m: s.m && { ...s.m, x: -s.m.x, z: -s.m.z } } }; }) });
 export function flipEvent(e) { const o = { ...e }; for (const k of ['i', 'by', 'team']) if (k in o) o[k] = swap(o[k]); for (const k of ['x', 'z']) if (k in o) o[k] = -o[k]; return o; }
 
 /* ---------- โลกที่เพื่อนส่งมา: ไม่ไว้ใจ ตรวจรูปร่างก่อนใช้ ---------- */
 const num = (v, m = 1e6) => typeof v === 'number' && Number.isFinite(v) && Math.abs(v) <= m, int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, btn = b => b === 'hard' || b === 'soft', nums = (o, ks, m) => !!o && typeof o === 'object' && ks.every(k => num(o[k], m));
 const fly_ = o => nums(o, ['x', 'y', 'z', 'vx', 'vy', 'vz', 'c'], 300) && num(o.rate, 5) && o.rate > .1;
-const swing = s => s === null || (nums(s, ['t', 'slice'], 1e5) && btn(s.btn) && s.seen && btn(s.seen.btn) && nums(s.seen, ['x', 'y'], 2) && Array.isArray(s.log) && s.log.length <= 20 && s.log.every(l => Array.isArray(l) && btn(l[0]) && num(l[1], 2) && num(l[2], 2)) && (s.m === null || nums(s.m, ['j', 'v', 'x', 'y', 'z'], 1e4)));
+const swing = s => s === null || (nums(s, ['t', 'slice'], 1e5) && btn(s.btn) && s.seen && btn(s.seen.btn) && nums(s.seen, ['x', 'y'], 2) && Array.isArray(s.log) && s.log.length <= 40 && s.log.every(l => Array.isArray(l) && btn(l[0]) && num(l[1], 2) && num(l[2], 2)) && (s.m === null || nums(s.m, ['j', 'v', 'x', 'y', 'z'], 1e4)));
 export function readWorld(s) {
   try {
     if (!s || !['serve', 'rally', 'point', 'over'].includes(s.phase) || !nums(s, ['t', 'T', 'hits'], 1e7) || !int(s.to, 1, 30) || !int(s.server, 0, 1) || !int(s.last, -1, 1) || !Array.isArray(s.score) || s.score.length !== 2 || !s.score.every(v => int(v, 0, 40)) || s.practice) return null;
-    if (!Array.isArray(s.p) || s.p.length !== 2 || !s.p.every((p, i) => p.team === i && nums(p, ['x', 'z', 'vx', 'vz', 'st', 'off', 'trip', 'split'], 1e4) && swing(p.sw))) return null;
-    const h = s.sh; if (h !== null) { if (!nums(h, ['x', 'y', 'z', 'n'], 1e4) || !num(h.rate, 5) || !int(h.by, 0, 1) || (h.kind !== '' && !Object.hasOwn(NAMES, h.kind)) || (h.o && !(fly_(h.o) && fly_(h)))) return null; } if (s.phase === 'rally' && !h?.o) return null;
+    if (!Array.isArray(s.p) || s.p.length !== 2 || !s.p.every((p, i) => p.team === i && nums(p, ['x', 'z', 'vx', 'vz', 'st', 'off', 'trip', 'split'], 1e4) && swing(p.sw) && num(p.en, 100) && num(p.ug, 100) && int(p.arm, 0, 3) && int(p.eye, 0, 2) && int(p.tempo, 0, 9) && int(p.cuts, 0, 1e4) && (p.kit === null || goodKit(p.kit))) || !int(s.cut, 0, 90)) return null;
+    const h = s.sh; if (h !== null) { if (!nums(h, ['x', 'y', 'z', 'n'], 1e4) || !num(h.rate, 5) || !int(h.by, 0, 1) || (h.kind !== '' && !Object.hasOwn(NAMES, h.kind)) || (h.o && !(fly_(h.o) && fly_(h) && (h.skill === '' || Object.hasOwn(SKILLS, h.skill)) && (h.lie === null || fly_(h.lie)) && int(h.end, 0, 2000)))) return null; } if (s.phase === 'rally' && !h?.o) return null;
     return { ...s, ev: [] };
   } catch { return null; }
 }
@@ -78,9 +79,9 @@ export class Rollback {
 
 /* ---------- ทั้งการพบกัน: เริ่มแมตช์ วัดเน็ต หลุดแล้วบอทเล่นแทน กลับมาต่อ ----------
    โลกมีเลขประจำช่วง n   ใครเริ่มช่วงใหม่ใช้เลขที่สูงกว่าเดิม (คู่ = เจ้าห้อง คี่ = แขก จึงไม่ซ้ำกัน) เลขสูงกว่าชนะเสมอ   อีกฝั่งรับโลกใบนั้นไปใช้ต่อ */
-export const WIRE = 1, SILENT = 1500;
+export const WIRE = 2, SILENT = 1500;
 export class Duel {
-  constructor({ me, to = 11, now = () => performance.now(), delay = 3, id = Math.random().toString(36).slice(2, 10) }) { Object.assign(this, { me, to, now, delay, id, n: 0, top: 0, rb: null, solo: null, bot: null, held: false, go: false, last: null, theirs: '', q: 0, sent: new Map(), lastQ: 0, heard: -1e9, rtt: 0, ahead: 0, raw: 0, push: null, chk: null, resyncs: 0, swaps: 0, checks: 0, stall: 0, out: [], linked: true, on: true, onstart() { }, onstate() { } }); }
+  constructor({ me, to = 11, now = () => performance.now(), delay = 3, kit = null, id = Math.random().toString(36).slice(2, 10) }) { Object.assign(this, { me, to, now, delay, kit, id, n: 0, top: 0, rb: null, solo: null, bot: null, held: false, go: false, last: null, theirs: '', q: 0, sent: new Map(), lastQ: 0, heard: -1e9, rtt: 0, ahead: 0, raw: 0, push: null, chk: null, resyncs: 0, swaps: 0, checks: 0, stall: 0, out: [], linked: true, on: true, onstart() { }, onstate() { } }); }
   get w() { return this.solo || this.rb?.w || null; }
   get live() { return !!this.w && !(this.solo ? this.solo.phase === 'over' : this.rb.over); }
   get here() { return this.linked && this.now() - this.heard < 700 && !!this.last?.on; }
@@ -89,7 +90,7 @@ export class Duel {
   get state() { if (!this.live && !this.held) return this.here ? 'ready' : 'alone'; if (!this.linked) return 'offline'; if (this.held) return 'held'; if (this.solo) return this.here ? 'back' : 'bot'; return this.stall && this.now() - this.stall > 350 ? 'lag' : 'play'; }
   next() { let n = Math.max(this.n, this.top) + 1; if (n % 2 !== this.me) n++; return n; }
   ready() { this.go = true; this.begin(); }
-  begin() { if (this.me || !this.go || !this.theyGo || this.live || this.held || !this.here) return; this.open(newWorld({ to: this.to, server: this.w ? 1 - (this.w.score[0] > this.w.score[1] ? 0 : 1) : 0 }), true); }
+  begin() { if (this.me || !this.go || !this.theyGo || this.live || this.held || !this.here) return; this.open(newWorld({ to: this.to, kits: this.kit && [this.kit, goodKit(this.last.kit) ? this.last.kit : RIVAL], server: this.w ? 1 - (this.w.score[0] > this.w.score[1] ? 0 : 1) : 0 }), true); }
   // เริ่มช่วงใหม่จากโลกใบนี้ แล้วส่งให้เพื่อนจนกว่าเพื่อนจะรับ
   open(world, fresh = false) { this.n = this.top = this.next(); this.push = bare(clone(world)); this.enter(world, fresh); }
   enter(world, fresh) { this.rb = new Rollback({ world, me: this.me, delay: this.delay }); this.solo = this.bot = null; this.held = this.go = false; this.chk = null; this.stall = 0; this.ahead = this.raw = 0; this.new = true; this.onstart(fresh); }
@@ -109,7 +110,7 @@ export class Duel {
   view() { const w = this.w, v = this.me ? flip(w) : clone(w); if (this.rb) { const s = this.me ? -1 : 1, o = this.rb.off; v.p.forEach((p, i) => { const d = o.p[this.me ? 1 - i : i]; p.x += d[0] * s; p.z += d[1] * s; }); if (v.sh && !v.sh.net && v.phase === 'rally') { v.sh.x += o.sh[0] * s; v.sh.y = Math.max(.03, v.sh.y + o.sh[1]); v.sh.z += o.sh[2] * s; } } return v; }
   events() { const l = this.out.concat(this.rb ? this.rb.out : []); this.out = []; if (this.rb) this.rb.out = []; return this.me ? l.map(flipEvent) : l; }
   message() {
-    const t = this.now(), b = this.rb, m = { v: WIRE, z: this.id, n: this.n, q: ++this.q, e: this.lastQ, h: this.lastQ ? Math.min(9999, Math.round(t - this.heard)) : 0, on: this.on ? 1 : 0, go: this.go ? 1 : 0, to: this.to }; this.sent.set(this.q, t); this.sent.delete(this.q - 400);
+    const t = this.now(), b = this.rb, m = { v: WIRE, z: this.id, n: this.n, q: ++this.q, e: this.lastQ, h: this.lastQ ? Math.min(9999, Math.round(t - this.heard)) : 0, on: this.on ? 1 : 0, go: this.go ? 1 : 0, to: this.to, ...(this.live ? {} : { kit: this.kit, sk: this.kit ? 1 : 0 }) }; this.sent.set(this.q, t); this.sent.delete(this.q - 400);
     if (b) { Object.assign(m, { f: b.cur, a: b.rc, b: b.ak + 1, i: toText(b.mine()), d: this.raw, k: b.cf, c: b.hashes[b.cf] }); if (this.push) m.s = this.push; } else if (this.held || (this.solo && this.live)) m.o = 1; return m;
   }
   receive(m) {

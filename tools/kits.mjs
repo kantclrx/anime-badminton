@@ -1,0 +1,10 @@
+// มีสกิลไหนต้องพกเสมอไหม: บอตยากสองตัวเท่ากันทุกอย่าง สุ่มชุดสกิลให้ แล้วดูว่าพกอันไหนชนะกี่ %   node tools/kits.mjs [แมตช์] [ส่วนที่]
+import { newWorld, step } from '../js/sim.js'; import { Bot } from '../js/bot.js'; import { SKILLS, BASIC, ULTS } from '../js/skills.js';
+const [, , N = 400, part = 0, lv = 'hard'] = process.argv, all = []; for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) for (const u of ULTS) all.push([BASIC[a], BASIC[b], u]);
+let s = 77 + part * 1009; const r = () => (s = s * 16807 % 2147483647) / 2147483647, S = {}, K = {}, used = {}, got = {}; let ticks = 0, pts = 0, hits = 0;
+for (let g = 0; g < +N; g++) {
+  const kits = [0, 1].map(() => all[r() * all.length | 0]), w = newWorld({ server: g % 2, kits }), B = [0, 1].map(i => new Bot(i, lv, r() * 1e9 | 0)); let n = 0, last = null;
+  while (w.phase !== 'over' && n++ < 60000) { step(w, B.map(b => b.step(w))); for (const e of w.ev) { if (e.k === 'skill' || e.k === 'ult') { used[e.id] = (used[e.id] || 0) + 1; } if (e.k === 'hit') last = e; if (e.k === 'point') { pts++; hits += e.hits; if (last?.skill && e.why === 'in') got[last.skill] = (got[last.skill] || 0) + 1; last = null; } } } ticks += n;
+  for (const i of [0, 1]) { const win = w.score[i] > w.score[1 - i] ? 1 : 0; for (const id of kits[i]) if (!kits[1 - i].includes(id)) { (S[id] ||= [0, 0])[0] += win; S[id][1]++; } const k = kits[i].join('+'); (K[k] ||= [0, 0])[0] += win; K[k][1]++; }
+}
+if (process.env.JSON) console.log(JSON.stringify({ S, K, used, got, ticks, pts, hits, N: +N })); else { const p = ([a, b]) => `${(a / b * 100).toFixed(1)}%`; for (const id in S) console.log(`${SKILLS[id].name.padEnd(12)} ชนะ ${p(S[id])} (${S[id][1]})  ใช้แมตช์ละ ${(used[id] / N).toFixed(1)}  ได้แต้มตรง ${((got[id] || 0) / used[id] * 100).toFixed(0)}%`); console.log(Object.entries(K).sort((a, b) => b[1][0] / b[1][1] - a[1][0] / a[1][1]).map(([k, v]) => `${k} ${p(v)}`).join('  ')); console.log(`แมตช์ละ ${(ticks / N / 3600).toFixed(1)} นาที โต้เฉลี่ย ${(hits / pts).toFixed(1)}`); }

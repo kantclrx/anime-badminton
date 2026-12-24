@@ -1,10 +1,10 @@
 // บอตแข่งกันเอง วัดว่าเกมเป็นอย่างที่ออกแบบไหม   node tools/duel.mjs hard hard 20
 import { newWorld, step, T } from '../js/sim.js'; import { Bot } from '../js/bot.js';
 if (process.env.TUNE) Object.assign(T, JSON.parse(process.env.TUNE)); // ลองเลขใหม่โดยไม่แก้ไฟล์
-export function duel(mk0, mk1, games = 10) {
+export function duel(mk0, mk1, games = 10, kits = null) {
   const S = { win: [0, 0], pts: [0, 0], hits: [], why: {}, kinds: {}, trip: { fake: 0, plain: 0 }, read: 0, fakes: 0, feintPts: 0, weak: 0, n: 0, ticks: 0, miss: 0, ret: {} , tick: 0};
   for (let g = 0; g < games; g++) {
-    const w = newWorld({ server: g % 2 }), B = [mk0(g * 2 + 1), mk1(g * 2 + 2)]; let lastK = '', guard = 0;
+    const w = newWorld({ server: g % 2, kits: kits && kits(g) }), B = [mk0(g * 2 + 1), mk1(g * 2 + 2)]; let lastK = '', guard = 0;
     while (w.phase !== 'over' && guard++ < 45000) {
       step(w, B.map(b => b.step(w)));
       for (const e of w.ev) {

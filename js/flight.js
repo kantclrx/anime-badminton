@@ -36,6 +36,11 @@ function solve(p, to, { angle, clear, rate = 1, c = 0 }) {
   else { let lo = -.8, hi = 1.35; for (let i = 0; i < 13; i++) { a = (lo + hi) / 2; const o = speed(p.y, a, far, net, h); if (o[1] < COURT.NET + clear || o[2] < far - .05) lo = a; else hi = a; } a = hi; [v] = speed(p.y, a, far, net, h); }
   return { x: p.x, y: p.y, z: p.z, vx: v * M.cos(a) * dx / far, vy: v * M.sin(a), vz: v * M.cos(a) * dz / far, rate, c, net: 0 };
 }
+// ลูกโค้ง: ออกตัวเหมือนจะไปอีกทาง แล้วโค้งกลับมาลงจุดเดิมที่เล็ง   bend = อยากให้ดูเหมือนไปตกห่างจากจุดจริงกี่เมตร (ลูกเร็วโค้งได้น้อยกว่า)
+export function curve(o, to, bend) {
+  const run = s => { const q = { ...s }; let n = 0; while (q.y > .03 && n++ < 400) fly(q); return [q.x, n * DT * s.rate]; }, [, t] = run(o), c = M.max(-11, M.min(11, 3.2 * bend / (t * t))), s = { ...o, c };
+  let k = 1.5 / t, [x] = run(s); for (let i = 0; i < 8 && M.abs(to.x - x) > .02; i++) { const dv = (to.x - x) * k, was = x; s.vx += dv; [x] = run(s); if (M.abs(x - was) > 1e-4) k = M.max(.05, M.min(6, dv / (x - was))); } return s; // ปรับทิศจนลงตรงเป้า
+}
 // เส้นทางทั้งลูก หนึ่งจุดต่อหนึ่งติ๊ก  คำนวณครั้งเดียวต่อการตีหนึ่งครั้ง
 const memo = new Map();
 export function pathOf(o) {

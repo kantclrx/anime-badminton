@@ -1,7 +1,8 @@
 // กติกาทั้งหมดของแมตช์ เดิน 60 ครั้งต่อวินาที ไม่รู้จักภาพ ไม่สุ่ม: คำสั่งชุดเดียวกันได้ผลเดียวกันทุกเครื่อง
 // ผู้เล่นเก็บเป็นรายการพร้อมเลขทีม จึงเพิ่มเป็นคู่ได้โดยไม่ต้องรื้อ
 import { DMath as M } from './dmath.js';
-import { COURT, DT, fly, aim, pathOf } from './flight.js';
+import { COURT, DT, fly, aim, curve, pathOf } from './flight.js';
+import { SKILLS, GAIN, ULTGAIN, CUT } from './skills.js';
 export { COURT, DT };
 const { HW, HL } = COURT;
 // เลขที่ปรับความรู้สึกทั้งหมดอยู่ตรงนี้
@@ -18,16 +19,16 @@ export const T = {
   help: 2.3,                                                       // กดแล้วเกมวิ่งเข้าหาลูกให้ เพราะจอยกลายเป็นการเล็ง   ไกลกว่านี้วิ่งได้ช้าลง
 };
 export const NAMES = { smash: 'smash', drive: 'drive', whip: 'fast lift', clear: 'clear', lift: 'lift', drop: 'drop', net: 'net shot', weak: 'weak shot', serveL: 'long serve', serveS: 'short serve' };
-export const NONE = { x: 0, y: 0, hard: false, soft: false, slice: 0 };
+export const NONE = { x: 0, y: 0, hard: false, soft: false, slice: 0, use: 0 };
 
-export function newWorld({ to = 11, server = 0, teams = [0, 1], practice = false } = {}) {
-  const w = { t: 0, phase: 'serve', T: 0, to, score: [0, 0], server, last: -1, hits: 0, practice, sh: null, ev: [], p: teams.map(team => ({ team, x: 0, z: 0, vx: 0, vz: 0, st: 100, sw: null, off: 0, trip: 0, split: 0, tx: 0, tz: 0 })) };
+export function newWorld({ to = 11, server = 0, teams = [0, 1], practice = false, kits = null } = {}) {
+  const w = { t: 0, phase: 'serve', T: 0, to, score: [0, 0], server, last: -1, hits: 0, practice, sh: null, ev: [], cut: 0, p: teams.map((team, i) => ({ team, kit: kits?.[i] || null, en: 0, ug: 0, arm: 0, eye: 0, tempo: 0, cuts: 0, x: 0, z: 0, vx: 0, vz: 0, st: 100, sw: null, off: 0, trip: 0, split: 0, tx: 0, tz: 0 })) };
   place(w); return w;
 }
 export const sideOf = p => p.team ? -1 : 1;
 function place(w) {
   const right = w.score[w.server] % 2 === 0 ? 1 : -1;
-  for (const p of w.p) { const s = sideOf(p), sv = p.team === w.server; Object.assign(p, { x: s * right * (sv ? 1 : 1.25), z: s * (sv ? 2.6 : 4.1), vx: 0, vz: 0, sw: null, off: 0, trip: 0, split: 0 }); }
+  for (const p of w.p) { const s = sideOf(p), sv = p.team === w.server; Object.assign(p, { x: s * right * (sv ? 1 : 1.25), z: s * (sv ? 2.6 : 4.1), vx: 0, vz: 0, sw: null, off: 0, trip: 0, split: 0, arm: 0, eye: 0 }); }
   w.sh = null; w.last = -1; w.hits = 0; w.phase = 'serve'; w.T = 0; w.ev.push({ k: 'serve', team: w.server });
 }
 export const serverOf = w => w.p.find(p => p.team === w.server);
@@ -79,7 +80,7 @@ export function quality(p, d, fake, sh) {
 }
 // ใจจริงต่างจากท่าที่คู่แข่งเห็นแค่ไหน
 export function fakeOf(sw, ax, ay) {
-  if (sw.t < T.see + 2) return ''; const o = sw.seen;
+  if (sw.t < (sw.lag || T.see) + 2) return ''; const o = sw.seen;
   if (o.btn !== sw.btn) return 'btn';
   if (M.abs(ax - o.x) > .75) return 'side';
   if (sw.btn === 'soft' && (ay < -.25) !== (o.y < -.25) && M.abs(ay - o.y) > .5) return 'len';
@@ -89,22 +90,43 @@ function strike(w, i, inp) {
   const p = w.p[i], sw = p.sw, sh = w.sh, sh0 = { y: sh.y, z: sh.z }, d = M.hypot(sh.x - p.x, sh.z - p.z), fake = fakeOf(sw, inp.x, inp.y), seen = sw.seen;
   const power = M.min(1, sw.t / T.charge) * (p.st < T.tiredAt ? .6 : 1) * (fake && fake !== 'slice' ? T.fakeP : 1) * (sw.side === 1 && sh.y > 1.55 ? T.backP : 1), a = plan(p, sh.y, sh.z, sw.btn, inp.x, inp.y, power, quality(p, d, fake, sh));
   if (fake) p.st = M.max(0, p.st - T.feint * (fake === 'slice' ? .5 : 1)); if (a.kind === 'smash') p.st = M.max(0, p.st - T.smash);
-  launch(w, i, a, sw.slice, { fake: a.kind === 'weak' ? '' : fake, seen: { ...seen }, power, late: sw.t < T.late, side: sw.side, ax: inp.x, ay: inp.y });
-  p.sw = null; p.off = 9;
+  // สกิลที่เตรียมไว้ติดไปกับลูกนี้   ตีอ่อนเพราะพลาดจังหวะ = ยังไม่เสียพลัง
+  const id = p.arm && a.kind !== 'weak' && ready(p, p.arm) ? p.kit[p.arm - 1] : ''; if (id) { pay(p, id); p.arm = 0; }
+  gain(p, (sw.t >= T.charge && d < T.reach * .8 && !p.trip ? GAIN.clean : GAIN.hit) + (w.hits >= 8 ? GAIN.long : 0)); if (p.tempo) p.tempo--; p.eye = 0; for (const r of w.p) if (r.team !== p.team && r.eye) r.eye = 2; // 1 = เปิดไว้ 2 = เห็นลูกนี้อยู่
+  launch(w, i, a, id ? 0 : sw.slice, { skill: id, fake: a.kind === 'weak' ? '' : fake, seen: { ...seen }, power, late: sw.t < T.late, side: sw.side, ax: inp.x, ay: inp.y });
+  p.sw = null; p.off = 9; if (id && SKILLS[id].ult) cutIn(w, i, id);
   // คนรับ: กำลังวิ่งผิดทาง = เสียหลัก   ยืนรอ = ออกตัวไว
   for (let k = 0; k < w.p.length; k++) {
     const r = w.p[k]; if (r.team === p.team) continue; const m = meet(r, w.sh, 1), v = M.hypot(r.vx, r.vz); if (!m) continue;
-    const gx = m.x - r.x, gz = m.z - r.z, g = M.hypot(gx, gz);
+    const gx = m.x - r.x, gz = m.z - r.z, g = M.hypot(gx, gz); if (g > 2.4) gain(p, GAIN.place);
     // วิ่งไปรอผิดฝั่งจนหยุดแล้วก็นับว่าโดนหลอก: ถ่วงตัวไปทางท่าที่เห็น แต่ลูกจริงอยู่อีกทาง
     let lost = false; if (fake && fake !== 'slice') { const f = plan(p, sh0.y, sh0.z, seen.btn, seen.x, seen.y, .8, 1), bz = sideOf(r) * 3.7, fx = f.x, fz = f.z - bz, l = M.hypot(fx, fz) || 1; lost = (r.x * fx + (r.z - bz) * fz) / l > .6 && g > .8 && (gx * fx + gz * fz) / l < -.35 * g;
       const back = r.z * sideOf(r), need = gz * sideOf(r); if (fake !== 'side') lost ||= (back > 4.15 && need < -1.4 && M.abs(f.z) > 3.6) || (back < 3.1 && need > 1.4 && M.abs(f.z) < 2.6); } // ถอยรอตบแต่เจอหยอด หรือขึ้นหน้ารอหยอดแต่เจอลูกลึก
-    if (lost || v > 1.5 && g > .8 && (r.vx * gx + r.vz * gz) < -.15 * v * g) { r.trip = fake ? T.stumbleFake : T.stumble; w.ev.push({ k: 'trip', i: k, by: i, fake }); }
-    else if (v < 1.2) { r.split = T.split; if (fake) w.ev.push({ k: 'read', i: k, by: i, fake }); }
+    if (r.eye === 2) { r.split = T.split; continue; } // Hawk Eye: ไม่เสียหลักกับลูกนี้
+    if (lost || v > 1.5 && g > .8 && (r.vx * gx + r.vz * gz) < -.15 * v * g) { r.trip = fake ? T.stumbleFake : T.stumble; w.ev.push({ k: 'trip', i: k, by: i, fake }); if (fake) gain(p, GAIN.fool); }
+    else if (v < 1.2) { r.split = T.split; if (fake) { w.ev.push({ k: 'read', i: k, by: i, fake }); gain(r, GAIN.read); } }
   }
 }
+const gain = (p, n) => { if (p.kit) { p.en = M.min(100, p.en + n); p.ug = M.min(100, p.ug + n * ULTGAIN); } };
+export const ready = (p, slot) => { const S = SKILLS[p.kit?.[slot - 1]]; return !!S && (S.ult ? p.ug : p.en) >= S.cost; };
+const pay = (p, id) => { const S = SKILLS[id]; if (S.ult) p.ug -= S.cost; else p.en -= S.cost; };
+// ภาพตัดเข้าท่า: ทั้งสองเครื่องหยุดเวลาเท่ากัน
+function cutIn(w, i, id) { const p = w.p[i]; w.cut = CUT[M.min(p.cuts, 1)]; p.cuts++; w.ev.push({ k: 'ult', i, id, ticks: w.cut }); }
+function use(w, i, slot) {
+  const p = w.p[i], id = p.kit?.[slot - 1], S = SKILLS[id]; if (!S || w.phase !== 'rally') return; if (p.arm === slot) { p.arm = 0; return; } if (!ready(p, slot)) return;
+  if (S.kind === 'shot') { p.arm = slot; return; }
+  if (id === 'step') { if (!p.trip && w.last === p.team) return; p.trip = 0; p.split = T.split; } else if (id === 'eye') { if (p.eye) return; p.eye = 1; } else { if (p.tempo) return; p.tempo = S.shots; }
+  pay(p, id); if (S.ult) cutIn(w, i, id); else w.ev.push({ k: 'skill', i, id, x: p.x, z: p.z });
+}
+// ตอนนี้คนรับยังไม่รู้ความจริงของลูกนี้
+const LEFT = 44; // ความจริงต้องเปิดเผยก่อนลูกถึงพื้นอย่างน้อยเท่านี้ติ๊ก ลูกเร็วจึงซ่อนได้แค่แวบเดียว ใช้กับลูกช้าคุ้มกว่า
+export const hidden = (sh, p) => !!sh?.skill && sh.n < sh.end && p?.eye !== 2;
 function launch(w, i, a, slice, more) {
   const p = w.p[i], s = sideOf(p), from = { x: w.sh.x, y: w.sh.y, z: w.sh.z }, c = slice ? s * slice * 2.6 : 0;
-  const o = aim(from, { x: a.x, z: a.z }, { ...a.o, c }); w.sh = { ...o, o, n: 0, by: i, kind: a.kind, power: more.power, over: null };
+  let o = aim(from, { x: a.x, z: a.z }, { ...a.o, c }), lie = null; const id = more.skill || '', far = a.x < 0 ? 1 : -1;
+  if (id === 'twin') lie = aim(from, { x: M.abs(a.x) > .7 ? -a.x : far * 1.9, z: a.z }, { ...a.o, c });
+  if (id === 'swerve') { o = curve(o, a, -far * 2.6); lie = { ...o, c: 0 }; }
+  w.sh = { ...o, o, n: 0, by: i, kind: a.kind, power: more.power, over: null, skill: id, lie, end: id ? M.floor(M.min(pathOf(o).length * SKILLS[id].end, M.max(8, pathOf(o).length - LEFT))) : 0 }; if (id && !SKILLS[id].ult) w.ev.push({ k: 'skill', i, id, x: from.x, z: from.z });
   w.last = p.team; w.hits++; w.ev.push({ k: 'hit', i, kind: a.kind, slice, h: from.y, x: from.x, z: from.z, ...more });
 }
 function point(w, team, why) {
@@ -115,7 +137,7 @@ function point(w, team, why) {
 
 // inp[i]: x ขวาของตัวเอง, y ลงหาตัวเอง (ดันขึ้น = -1 = ลึกเข้าแดนเขา), hard/soft = เพิ่งกด, slice = -1 0 1
 export function step(w, inp) {
-  w.ev.length = 0; w.t++; w.T++;
+  w.ev.length = 0; w.t++; if (w.cut) { w.cut--; return w; } w.T++;
   if (w.phase === 'over') { drift(w); return w; }
   if (w.phase === 'point') { drift(w); if (w.T > 105) place(w); return w; }
   if (w.phase === 'serve') serve(w, inp);
@@ -147,18 +169,19 @@ function serve(w, inp) {
 function control(w, i, n) {
   const p = w.p[i], s = sideOf(p), sv = w.phase === 'serve'; let gx = n.x * s, gz = n.y * s, max = T.run * (p.st < T.tiredAt ? T.tired : 1) * (p.split ? 1.14 : 1);
   if (p.off) p.off--; if (p.split) p.split--;
+  if (n.use) use(w, i, n.use);
   const coming = w.phase === 'rally' && w.last !== p.team && !w.sh.net;
-  if (coming && !p.sw && !p.off && (n.hard || n.soft)) { const b = n.hard ? 'hard' : 'soft'; p.sw = { t: 0, btn: b, slice: 0, log: [], seen: { btn: b, x: n.x, y: n.y }, m: meet(p, w.sh), side: 0 }; if (!p.sw.m) p.sw = null; else p.sw.side = pick(p, p.sw.m, p.sw.m.j - w.sh.n); }
+  if (coming && !p.sw && !p.off && (n.hard || n.soft)) { const b = n.hard ? 'hard' : 'soft'; p.sw = { t: 0, btn: b, slice: 0, log: [], seen: { btn: b, x: n.x, y: n.y }, m: meet(p, w.sh), side: 0, lag: T.see * (p.tempo ? 2 : 1) }; if (!p.sw.m) p.sw = null; else p.sw.side = pick(p, p.sw.m, p.sw.m.j - w.sh.n); }
   else if (p.sw && !p.sw.serve) { if (n.hard) p.sw.btn = 'hard'; if (n.soft) p.sw.btn = 'soft'; }
   const sw = p.sw;
   if (sw) {
     if (n.slice) sw.slice = n.slice; sw.t++;
     // ท่าที่คนอื่นเห็นตามหลังใจจริงอยู่ T.see ติ๊ก
-    sw.log.push([sw.btn, n.x, n.y]); if (sw.log.length > T.see) { const o = sw.log.shift(); sw.seen = { btn: o[0], x: o[1], y: o[2] }; }
+    sw.log.push([sw.btn, n.x, n.y]); if (sw.log.length > (sw.lag || T.see)) { const o = sw.log.shift(); sw.seen = { btn: o[0], x: o[1], y: o[2] }; }
     if (!sw.serve) {
       if (!coming) p.sw = null;
       else { if (sw.t % 6 === 0 || !sw.m) { const m = meet(p, w.sh, 2); if (m && (m.ok || !sw.m?.ok)) { sw.m = m; if (m.j - w.sh.n > 18) sw.side = pick(p, m, m.j - w.sh.n); } } const g = sw.m && stand(p, sw.m, sw.side), dx = g ? g.x - p.x : 0, dz = g ? g.z - p.z : 0, d = M.hypot(dx, dz);
-        if (g) { const k = M.min(1, d * 7) / (d || 1); gx = dx * k; gz = dz * k; } max *= d < T.help ? T.swingRun : T.swingFar; }
+        if (g && !hidden(w.sh, p)) { const k = M.min(1, d * 7) / (d || 1); gx = dx * k; gz = dz * k; } max *= d < T.help ? T.swingRun : T.swingFar; }
     }
   }
   if (p.trip) { p.trip--; gx = gz = 0; }
