@@ -3,13 +3,18 @@
 import * as T from '../vendor/three.module.min.js';
 import { Body, loadBody, shared } from './body.js';
 import { sample, SIZE, IDX as I, READY } from './moves.js';
+import { racketGeo, racketStrings, SPOT } from './racket.js';
 export { shared, loadBody };
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 const LIGHT = 'normalize(vec3(-.45,.85,.5))';
 const VERT = `attribute vec3 color; varying vec3 vC,vN,vV; uniform vec2 uRes; uniform float uPx;
 void main(){ vC=color; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vV=cameraPosition-w.xyz; gl_Position=projectionMatrix*viewMatrix*w;
 #ifdef LINE
- vec2 d=(projectionMatrix*viewMatrix*vec4(vN,0.)).xy; gl_Position.xy+=normalize(d+1e-5)*uPx/uRes*2.*gl_Position.w;
+ vec2 d=(projectionMatrix*viewMatrix*vec4(vN,0.)).xy; gl_Position.xy+=normalize(d+1e-5)*uPx/uRes*2.*gl_Position.w
+ #ifdef THIN
+ *.36
+ #endif
+ ;
 #endif
 }`;
 const FRAG = `precision highp float; varying vec3 vC,vN,vV; uniform vec3 uGlow;
@@ -18,11 +23,15 @@ void main(){
  gl_FragColor=vec4(vC*vec3(.16,.13,.24)+vec3(.03,.02,.06),1.);
 #else
  vec3 N=normalize(vN),W=normalize(vV); float d=dot(N,${LIGHT}); float s=smoothstep(.02,.08,d); float r=smoothstep(.62,.72,1.-max(dot(N,W),0.))*step(0.,N.y+.2);
- vec3 c=mix(vC*vec3(.60,.55,.80),vC,s); c+=r*.20*vec3(1.,.93,.8)+uGlow; gl_FragColor=vec4(c,1.);
+ vec3 c=mix(vC*vec3(.60,.55,.80),vC,s); c+=r*.20*vec3(1.,.93,.8)+uGlow;
+ #ifdef SHINE
+ c+=smoothstep(.93,.96,dot(N,normalize(W+${LIGHT})))*.55;
+ #endif
+ gl_FragColor=vec4(c,1.);
 #endif
  #include <colorspace_fragment>
 }`;
-const mats = glow => [new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...shared, uGlow: glow } }), new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...shared, uGlow: glow }, defines: { LINE: 1 }, side: T.BackSide })];
+const mats = (glow, shine) => [new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...shared, uGlow: glow }, defines: shine ? { SHINE: 1 } : {} }), new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...shared, uGlow: glow }, defines: shine ? { LINE: 1, THIN: 1 } : { LINE: 1 }, side: T.BackSide })];
 
 // รวมหลายรูปทรงเป็นชิ้นเดียว ลดจำนวนครั้งที่ต้องวาด
 export class Mold {
@@ -33,16 +42,13 @@ export class Mold {
   }
   done() { const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3)); g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); return g; }
 }
-const ring = new T.TorusGeometry(1, .07, 6, 22);
 const lathe = pts => new T.LatheGeometry(pts.map(p => new T.Vector2(...p)), 14);
 const limb = (r1, r2, l) => lathe([[.001, -r1 * .8], [r1 * .8, -r1 * .5], [r1, 0], [(r1 + r2) / 2, l * .5], [r2, l], [r2 * .8, l + r2 * .5], [.001, l + r2 * .8]]);
 
 export const LOOKS = {
-  me: { cut: 'hairA', skin: '#fff6ee', hair: '#4a66c8', shirt: '#ffffff', trim: '#1f6fe0', shorts: '#1f4fb0', sock: '#ffffff', shoe: '#ffffff', sole: '#ff5a3c', band: '#ff5a3c', eye: '#3f8cff', frame: '#1f6fe0' },
-  rival: { cut: 'hairB', skin: '#fdeee4', hair: '#e6dcf6', shirt: '#2f2740', trim: '#ee2f52', shorts: '#e02f4f', sock: '#2f2740', shoe: '#f6f2ff', sole: '#ee2f52', band: '#ee2f52', eye: '#ff3f5f', frame: '#e02f4f' },
+  me: { cut: 'hairA', skin: '#fff6ee', hair: '#4a66c8', shirt: '#ffffff', trim: '#1f6fe0', shorts: '#1f4fb0', sock: '#ffffff', shoe: '#ffffff', sole: '#ff5a3c', band: '#ff5a3c', eye: '#3f8cff', frame: '#1f6fe0', frame2: '#35c3ff', grip: '#f3f4fb', grip2: '#a9b2d6', ink: '#1f6fe0' },
+  rival: { cut: 'hairB', skin: '#fdeee4', hair: '#e6dcf6', shirt: '#2f2740', trim: '#ee2f52', shorts: '#e02f4f', sock: '#2f2740', shoe: '#f6f2ff', sole: '#ee2f52', band: '#ee2f52', eye: '#ff3f5f', frame: '#e02f4f', frame2: '#ff8a3c', grip: '#3b3352', grip2: '#1b1728', ink: '#ee2f52' },
 };
-const racket = L => new Mold().add(limb(.017, .015, .15), '#2a2333', [0, -.05, 0]).add(limb(.008, .007, .22), '#e8ecf8', [0, .12, 0]).add(ring, L.frame, [0, .50, 0], [.105, .135, .14]).add(limb(.012, .010, .03), L.frame, [0, .34, 0]).done();
-const net = () => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 2; for (let i = 0; i <= 64; i += 8) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 64); x.moveTo(0, i); x.lineTo(64, i); x.stroke(); } const t = new T.CanvasTexture(c); t.anisotropy = 4; return t; };
 let blob; export const softDot = () => { if (blob) return blob; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.45, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return blob = new T.CanvasTexture(c); };
 
 
@@ -58,8 +64,8 @@ const G = 9.81, STEP = { ankle: .121 };
 export class Fighter {
   constructor(scene, look, scale = 1) {
     this.scale = scale; this.body = new Body(look); this.root = this.body.group; this.root.scale.setScalar(scale); scene.add(this.root); const B = this.body, id = B.id; this.id = id;
-    const [m, line] = mats({ value: new T.Color(0, 0, 0) }), geo = racket(look), r = this.rk = new T.Group(); for (const x of [line, m]) { const o = new T.Mesh(geo, x); o.frustumCulled = false; r.add(o); } this.root.add(r);
-    const str = new T.Mesh(new T.CircleGeometry(1, 20), new T.MeshBasicMaterial({ map: net(), transparent: true, opacity: .8, side: T.DoubleSide, depthWrite: false })); str.position.y = .5; str.scale.set(.103, .133, 1); r.add(str);
+    const [m, line] = mats({ value: new T.Color(0, 0, 0) }, 1), geo = racketGeo(look), r = this.rk = new T.Group(); for (const x of [line, m]) { const o = new T.Mesh(geo, x); o.frustumCulled = false; r.add(o); } this.root.add(r);
+    r.add(racketStrings(look));
     const glow = z => { const o = new T.Sprite(new T.SpriteMaterial({ map: softDot(), blending: z ? T.NormalBlending : T.AdditiveBlending, transparent: true, depthWrite: false, depthTest: false, opacity: 0 })); if (z) o.renderOrder = -1; scene.add(o); return o; }; this.fire = glow(0); this.fire2 = glow(1);
     this.shade = new T.Mesh(new T.CircleGeometry(.40, 20), new T.MeshBasicMaterial({ color: '#0d1a33', transparent: true, opacity: .34, depthWrite: false })); this.shade.rotation.x = -Math.PI / 2; this.shade.position.y = .012; scene.add(this.shade);
     // รอยไม้: แถบโค้งตามหัวไม้ตอนสะบัด
@@ -178,7 +184,7 @@ export class Fighter {
   /* ---- แสงที่หัวไม้กับรอยไม้ ---- */
   paint(s, dt, time, name, tau) {
     const sw = s.sw, hot = sw && !sw.serve ? 1 : 0; this.heat += (hot - this.heat) * (1 - Math.exp(-(hot ? 14 : 20) * dt)); if (hot) this.tone.set(sw.seen.btn === 'hard' ? '#ff4a1c' : '#19b8ff');
-    this.root.updateMatrixWorld(); const top = V(0, .64, 0).applyMatrix4(this.rk.matrixWorld), low = V(0, .38, 0).applyMatrix4(this.rk.matrixWorld), a = this.tip.set(0, .5, 0).applyMatrix4(this.rk.matrixWorld);
+    this.root.updateMatrixWorld(); const top = V(0, SPOT.top, 0).applyMatrix4(this.rk.matrixWorld), low = V(0, SPOT.low, 0).applyMatrix4(this.rk.matrixWorld), a = this.tip.set(0, SPOT.mid, 0).applyMatrix4(this.rk.matrixWorld);
     const pow = sw ? cl(sw.t / 30, .3, 1) : .5, sz = (.34 + pow * .22 + Math.sin(time * 34) * .04) * (this.heat > .02 ? 1 : 0); this.fire.position.copy(a); this.fire2.position.copy(a); this.fire.scale.setScalar(sz * .75 + .001); this.fire2.scale.setScalar(sz * 1.25 + .001); this.fire.material.color.set('#ffe9c0').lerp(this.tone, .55); this.fire2.material.color.copy(this.tone); this.fire.material.opacity = this.heat * .8; this.fire2.material.opacity = this.heat * .75;
     const T_ = this.trail, on = name !== 'ready' && !this.mood && tau > -.10 && tau < .14; for (const o of T_) o.a -= dt * 6.5; while (T_.length && T_[0].a <= 0) T_.shift(); if (on) { T_.push({ top, low, a: name.startsWith('hard') ? 1 : .55 }); if (T_.length > 11) T_.shift(); }
     const P = this.tg.attributes.position, C = this.tg.attributes.color, n = T_.length; this.arc.visible = n > 2; if (n > 2) for (let i = 0; i < this.N; i++) { const u = i / (this.N - 1) * (n - 1), k = Math.min(n - 2, u | 0), f = u - k, A = T_[Math.max(0, k - 1)], b = T_[k], c = T_[k + 1], d = T_[Math.min(n - 1, k + 2)], al = Math.max(0, b.a + (c.a - b.a) * f); ['top', 'low'].forEach((e, j) => { const m = i * 2 + j, cr = x => .5 * (2 * b[e][x] + (c[e][x] - A[e][x]) * f + (2 * A[e][x] - 5 * b[e][x] + 4 * c[e][x] - d[e][x]) * f * f + (3 * b[e][x] - A[e][x] - 3 * c[e][x] + d[e][x]) * f * f * f); P.setXYZ(m, cr('x'), cr('y'), cr('z')); C.setXYZW(m, this.tone.r * .5 + .5, this.tone.g * .5 + .5, this.tone.b * .5 + .5, al * u / (n - 1) * (j ? .10 : .72)); }); } P.needsUpdate = C.needsUpdate = true;
