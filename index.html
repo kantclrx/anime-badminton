@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Badminton: Stage 1</title>
-<meta name="claude:search" content="Anime-style badminton prototype, stage 1: rally against a bot and fool it with feints. Plays on a phone in landscape or on a computer, with a practice mode and three bot levels.">
+<meta name="claude:search" content="Anime-style badminton prototype, stage 1: rally against a bot and fool it with feints. Plays on a phone in landscape or on a computer with mouse or keyboard, with a full screen button, with a practice mode and three bot levels.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kanit:ital,wght@0,400;0,600;1,700;1,800&display=swap">
@@ -30,7 +30,9 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 .stam i{display:block;height:100%;background:#8df06a;transform-origin:0 0}.stam.low i{background:#ffb02e}
 #stMe{left:calc(var(--l) + 8px)}#stFoe{left:calc(var(--l) + 120px)}#stFoe i{transform-origin:100% 0}
 .tool{position:absolute;top:var(--t);min-width:44px;height:44px;border-radius:10px;background:rgba(18,22,58,.72);font-weight:600;font-size:14px;padding:0 12px}
-#pause{right:var(--r)}
+#pause{right:var(--r)}#full{right:calc(var(--r) + 72px);width:44px;padding:0;display:grid;place-items:center}#pause{min-width:64px}
+#note{position:absolute;left:50%;top:calc(var(--t) + 54px);transform:translateX(-50%);z-index:5;background:var(--ink);border-left:6px solid var(--sun);padding:8px 16px;font-size:15px;max-width:84vw;width:max-content}
+.pc #c{cursor:crosshair}.pc .touch,#game:not(.pc) .mouse{display:none}
 /* ปุ่ม */
 #pad{position:absolute;left:0;top:60px;bottom:0;width:50%}
 #stick{position:absolute;left:calc(var(--l) + 82px);top:calc(100% - var(--b) - 82px);width:108px;height:108px;margin:-54px;border-radius:50%;border:3px solid rgba(255,255,255,.5);background:rgba(18,22,58,.28);pointer-events:none}
@@ -42,7 +44,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 .act.on{transform:translateY(4px);box-shadow:0 1px 0 rgba(10,12,40,.45)}
 #hard{width:104px;height:104px;right:calc(var(--r) + 4px);bottom:calc(var(--b) + 62px);background:var(--hot)}
 #soft{width:92px;height:92px;right:calc(var(--r) + 112px);bottom:var(--b);background:var(--cool)}
-#keys{position:absolute;left:var(--l);bottom:var(--b);font-size:14px;background:rgba(18,22,58,.75);padding:6px 12px;border-radius:8px}
+#keys{position:absolute;left:var(--l);bottom:var(--b);font-size:13px;max-width:25vw;background:rgba(18,22,58,.75);padding:6px 12px;border-radius:8px}
 .keysmode #pad,.keysmode .act,.keysmode #stick{display:none}
 /* ข้อความในสนาม */
 .pop{position:absolute;transform:translate(-50%,-50%);font-weight:800;font-style:italic;font-size:26px;white-space:nowrap;pointer-events:none;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;animation:pop .95s cubic-bezier(.2,1.6,.4,1) both}
@@ -66,7 +68,7 @@ h1 em{color:var(--sun)}
 table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}td{padding:4px 0;border-bottom:1px solid rgba(255,255,255,.16)}td:last-child{text-align:right;font-weight:600}
 #turn{display:none}
 @media (orientation:portrait){.in{grid-template-columns:1fr}#turn{display:block;position:absolute;left:50%;bottom:calc(var(--b) + 190px);transform:translateX(-50%);background:rgba(18,22,58,.8);padding:5px 14px;font-size:14px;pointer-events:none;white-space:nowrap}#goal{top:calc(var(--t) + 62px);max-width:80vw}#why{bottom:calc(var(--b) + 225px);max-width:88vw}.keysmode #turn{display:none}}
-@media (max-height:360px){h1{font-size:27px}.row .chip{padding:0 10px}.row{gap:6px}.rules{font-size:14px;gap:5px}.btn{min-height:44px;padding-block:5px}.btn.p{min-height:48px}.go{gap:6px}}
+@media (max-height:360px){h1{font-size:25px}.row .chip{padding:0 10px}.row{gap:6px}.rules{font-size:14px;gap:5px}.btn{min-height:44px;padding-block:5px}.btn.p{min-height:48px}.go{gap:5px}}
 @media (prefers-reduced-motion:reduce){.pop{animation:fade .95s both}@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}}
 </style>
 </head>
@@ -80,18 +82,21 @@ table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:ta
     <div id="pad"><div id="stick"><div id="nub"></div></div></div>
     <button class="act" id="hard"><b>HARD</b><small>smash, drive</small></button>
     <button class="act" id="soft"><b>SOFT</b><small>drop, clear</small></button>
-    <div id="keys" hidden>WASD move / aim · J hard · K soft · U/I slice</div>
+    <div id="keys" hidden><b>Mouse:</b> WASD run, point at a spot, left click HARD, right click SOFT<br><b>Keys only:</b> J HARD, K SOFT, WASD aims, Shift = near the line</div>
     <div id="turn">Turn your phone sideways for easier controls</div>
+    <button class="tool" id="full" aria-label="Full screen" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button>
     <button class="tool" id="pause">Pause</button>
     <div id="why" hidden><b></b><span></span></div>
   </div>
   <div id="pops"></div>
+  <p id="note" role="status" hidden>Full screen is not available in this browser.</p>
   <p id="load" role="status" style="position:absolute;inset:0;display:grid;place-items:center;margin:0;font-size:18px;color:#fff;background:#12163a">Loading players...</p>
   <section class="scr" id="menu" hidden><div class="in">
     <div><h1>Fake them out,<br><em>then hit the gap</em></h1>
       <ul class="rules">
         <li><b>Hit:</b> press HARD or SOFT as the shuttle comes. You run to it. Earlier = stronger.</li>
-        <li><b>Aim:</b> the left stick aims your swing. SOFT is a drop, SOFT + up is a deep clear.</li>
+        <li class="touch"><b>Aim:</b> the left stick aims your swing. SOFT is a drop, SOFT + up is a deep clear.</li>
+        <li class="mouse"><b>Aim:</b> point the mouse at the spot you want. Left click = HARD, right click = SOFT. WASD runs.</li>
         <li><b>Feint:</b> when your ring turns yellow, change aim or button. They see it too late.</li>
         <li><b>Read:</b> their racket and arrow show red for hard, blue for soft. Go early, or wait and be safe.</li>
       </ul></div>
@@ -100,7 +105,7 @@ table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:ta
       <button class="btn" data-lv="easy">Easy bot <small>falls for feints</small></button>
       <button class="btn" data-lv="mid">Medium bot <small>starts to fool you</small></button>
       <button class="btn" data-lv="hard">Hard bot <small>learns your habits</small></button>
-      <div class="row"><span>Play to</span><button class="chip" data-to="5">5 pts</button><button class="chip" data-to="11">11 pts</button><button class="chip" id="snd">Sound: on</button></div>
+      <div class="row"><span>Play to</span><button class="chip" data-to="5">5 pts</button><button class="chip" data-to="11">11 pts</button><button class="chip" id="snd">Sound: on</button><button class="chip" id="full2">Full screen</button></div>
     </div></div></section>
   <section class="scr" id="stop" hidden><div class="in"><h2>Paused</h2><div class="go"><button class="btn p" id="resume">Resume</button><button class="btn" id="snd2">Sound: on</button><button class="btn" id="quit">Back to menu</button></div></div></section>
   <section class="scr" id="end" hidden><div class="in"><div><h2 id="endT"></h2><table id="endS"></table></div><div class="go"><button class="btn p" id="again">One more</button><button class="btn" id="home">Change level</button><button class="btn" id="copy">Copy result for Claude</button><p id="copyMsg" role="status" style="font-size:14px"></p></div></div></section>

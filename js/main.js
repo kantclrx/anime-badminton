@@ -32,7 +32,7 @@ function begin(m) {
   $('#goal').hidden = m !== 'practice'; $('#score').hidden = $('#stFoe').hidden = m === 'practice'; $('#foeName').textContent = (LEVELS[level]?.name || '') + ' bot'; goal = got = 0; if (m === 'practice') goalText(); hudKeys(); show(m === 'menu' ? 'menu' : ''); hud();
   if (m === 'play') pop(`First to ${to}`, 0, 2.4, 0, '#ffcf3d', true);
 }
-const hudKeys = () => { const k = input.used === 'keys'; $('#hud').classList.toggle('keysmode', k); $('#keys').hidden = !k; };
+const hudKeys = () => { const k = input.used === 'keys'; $('#hud').classList.toggle('keysmode', k); $('#keys').hidden = !k; $('#game').classList.toggle('pc', k); };
 const GOALS = [
   ['Get it over the net', 'Press HARD or SOFT while the shuttle is coming. No need to run.', 4, e => e.k === 'hit' && e.i === 0 && !e.kind.startsWith('serve')],
   ['Smash', 'When it comes high, press HARD. Earlier = stronger. No need to hold.', 2, e => e.k === 'hit' && e.i === 0 && e.kind === 'smash'],
@@ -76,7 +76,7 @@ const last_ = [null, null];
 
 /* ---------- ลูป ---------- */
 const snap = () => ({ p: w.p.map(p => ({ x: p.x, z: p.z })), sh: w.sh && { x: w.sh.x, y: w.sh.y, z: w.sh.z }, o: w.sh?.o });
-function tick() { prev = snap(); const inp = w.p.map((p, i) => bots[i] ? bots[i].step(w) : mode === 'end' ? NONE : rest(w, i, input.read(p.sw), memo)); mine = inp[0]; if (mode === 'practice') w.p[0].st = 100; step(w, inp); events(); }
+function tick() { prev = snap(); const inp = w.p.map((p, i) => bots[i] ? bots[i].step(w) : mode === 'end' ? NONE : rest(w, i, input.read(p.sw, !p.off && (w.phase === 'serve' ? w.server === 0 && w.T > 24 : w.phase === 'rally' && w.last === 1 && !w.sh.net)), memo)); mine = inp[0]; if (mode === 'practice') w.p[0].st = 100; step(w, inp); events(); }
 const memo = {}; let mine = NONE, ratio = 1;
 const mix = (a, b, k) => a + (b - a) * k;
 function draw(k, dt) {
@@ -116,8 +116,15 @@ $('#snd').onclick = $('#snd2').onclick = () => { sound = !sound; save.set('snd',
 let was = 'play'; const halt = () => { if (mode !== 'play' && mode !== 'practice') return; was = mode; mode = 'stop'; show('stop'); input.clear(); };
 $('#pause').onclick = halt; $('#resume').onclick = () => { mode = was; show(''); last = performance.now(); acc = 0; }; $('#quit').onclick = $('#home').onclick = () => begin('menu'); $('#again').onclick = () => begin('play');
 $('#copy').onclick = async () => { const m = $('#copyMsg'); try { await navigator.clipboard.writeText(stat.text); m.textContent = 'Copied. Paste it in the chat.'; } catch { m.textContent = stat.text; m.style.whiteSpace = 'pre-line'; } };
-addEventListener('keydown', e => { if (e.code === 'Escape') mode === 'stop' ? $('#resume').click() : halt(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { halt(); sleep(); } else wake_(); }); const wake_ = () => { last = performance.now(); }; 
-input.onpress = hudKeys; addEventListener('keydown', () => { if (input.on) hudKeys(); });
-addEventListener('resize', size); ratio = Math.min(2, devicePixelRatio || 1); if (matchMedia('(hover:hover) and (pointer:fine)').matches) { input.used = 'keys'; }
+// เต็มจอ: ใช้ได้เฉพาะตอนผู้เล่นกดเอง และบางเครื่อง (iPhone) ไม่รองรับ
+const full = () => document.fullscreenElement || document.webkitFullscreenElement, fullUi = () => { const f = !!full(); $('#full').setAttribute('aria-label', f ? 'Exit full screen' : 'Full screen'); $('#full').setAttribute('aria-pressed', f); $('#full2').textContent = f ? 'Exit full screen' : 'Full screen'; size(); };
+async function goFull() {
+  const e = document.documentElement; try { if (full()) await (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const f = e.requestFullscreen || e.webkitRequestFullscreen; if (!f) throw 0; await f.call(e, { navigationUI: 'hide' }); if (matchMedia('(pointer:coarse)').matches) screen.orientation?.lock?.('landscape').catch(() => { }); } }
+  catch { const n = $('#note'); n.hidden = false; clearTimeout(goFull.t); goFull.t = setTimeout(() => { n.hidden = true; }, 3500); }
+}
+$('#full').onclick = $('#full2').onclick = e => { e.currentTarget.blur(); goFull(); }; for (const k of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(k, fullUi);
+addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) goFull(); if (e.code === 'Escape') mode === 'stop' ? $('#resume').click() : halt(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { halt(); sleep(); } else wake_(); }); const wake_ = () => { last = performance.now(); }; 
+input.ground = sc.toGround; input.depth = (btn, y) => { const p = w.p[0], v = p.sw, m = v?.m; if (!m) return 3.5 - y * 3; return -plan(p, m.y, m.z, btn, 0, y, Math.min(1, (v.t + m.j - w.sh.n) / T.charge) * (p.st < T.tiredAt ? .6 : 1), 1).z; }; input.onpress = hudKeys; addEventListener('keydown', () => { if (input.on) hudKeys(); });
+addEventListener('resize', size); ratio = Math.min(2, devicePixelRatio || 1); if (matchMedia('(hover:hover) and (pointer:fine)').matches) { input.used = 'keys'; $('#game').classList.add('pc'); }
 size(); snd(); chips(); begin('menu'); requestAnimationFrame(t => { last = t; frame(t); });
 if (new URLSearchParams(location.search).has('dev')) window.G = { get w() { return w; }, get mode() { return mode; }, get stat() { return stat; }, size, set goal(v) { goal = v; got = 0; goalText(); }, get goal() { return goal; }, begin, sc, rigs, input, set level(v) { level = v; }, set to(v) { to = v; }, freeze(v) { if (v) { was = mode; mode = 'stop'; } else mode = was; }, tick, draw, draw2(dt) { const f = sc.draw; sc.draw = () => { }; draw(1, dt); sc.draw = f; } };

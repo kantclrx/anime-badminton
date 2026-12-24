@@ -67,6 +67,7 @@ export function makeScene(canvas) {
       const pitch = view.pitch, look = new T.Vector3(0, tall ? .4 : 1.05, tall ? .3 : .35), pts = [[-HW - .35, 0, HL + .15], [HW + .35, 0, HL + .15], [-HW - .3, 0, -HL], [HW + .3, 0, -HL], [0, 3.2, -HL], [0, 0, HL + .55]]; let lo = 8, hi = 90;
       for (let i = 0; i < 18; i++) { const d = (lo + hi) / 2; cam.position.set(0, look.y + Math.sin(pitch) * d, look.z + Math.cos(pitch) * d); cam.lookAt(look); cam.updateMatrixWorld(); const ok = pts.every(p => { v.set(...p).project(cam); return Math.abs(v.x) < .98 && v.y > -.985 && v.y < .97; }); if (ok) hi = d; else lo = d; }
     },
+    toGround(px, py) { const r = R.domElement.getBoundingClientRect(); v.set((px - r.left) / r.width * 2 - 1, 1 - (py - r.top) / r.height * 2, .5).unproject(cam).sub(cam.position); if (v.y > -1e-3) v.y = -1e-3; const k = -cam.position.y / v.y; return { x: cam.position.x + v.x * k, z: Math.max(-40, cam.position.z + v.z * k) }; },
     toScreen(x, y, z) { v.set(x, y, z).project(cam); return [(v.x + 1) / 2 * 100, (1 - v.y) / 2 * 100]; },
     shot(kind, power, slice) { hot.set(slice ? '#b48bff' : kind === 'smash' ? '#ff7a3c' : kind === 'drive' || kind === 'whip' ? '#ffd23d' : '#dff6ff'); hist = []; },
     hit(e) { const big = e.kind === 'smash' ? 1.7 : e.kind === 'drive' || e.kind === 'whip' ? 1.25 : .8; boom.position.set(e.x, e.h, e.z); boom.material.color.copy(hot); boom.material.rotation = e.x * 3 + e.h; bs = big; bt = 0; boom.visible = true; },
