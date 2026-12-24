@@ -1,5 +1,5 @@
 // บอต: เห็นเท่าที่คนเห็น (ท่าง้างที่ช้ากว่าใจจริง) รู้ช้ากว่าความจริงเท่าเวลาตอบสนอง และสั่งผ่านปุ่มเดียวกับคน จึงวิ่งหรือตีเกินกติกาไม่ได้
-import { T, meet, stand, sideOf, plan, riskOf, NONE } from './sim.js';
+import { T, meet, stand, pick, sideOf, plan, riskOf, NONE } from './sim.js';
 // smash = ชอบตบมากหรือน้อยกว่าปกติ   lead = กดก่อนโดนลูกกี่ติ๊ก (น้อย = ลูกช้ากว่า)
 // react = เห็นลูกช้ากว่าจริงกี่ติ๊ก   eye = เห็นท่าง้างช้ากว่าจริงกี่ติ๊ก   trust = เชื่อท่าง้างแค่ไหน (ยิ่งเชื่อยิ่งหลอกง่าย)
 export const LEVELS = {
@@ -45,7 +45,7 @@ export class Bot {
     const m = p.sw?.m || meet(p, sh, 3); if (!m) return out; const left = m.j - sh.n;
     if (this.key !== 'hit' + w.hits) { this.key = 'hit' + w.hits; this.choose(w, p, foe, m); }
     const c = this.c;
-    if (!p.sw) { const g = stand(p, m); Object.assign(out, this.go(p, g.x, g.z)); if (left <= c.lead && !p.off) { out[c.show[0]] = true; out.x = c.show[1]; out.y = c.show[2]; } return out; }
+    if (!p.sw) { const g = stand(p, m, pick(p, m, left)); Object.assign(out, this.go(p, g.x, g.z)); if (left <= c.lead && !p.off) { out[c.show[0]] = true; out.x = c.show[1]; out.y = c.show[2]; } return out; }
     // ง้างแล้ว: จอยกลายเป็นการเล็ง   ถ้าจะหลอก เปลี่ยนใจตอนใกล้โดนลูก
     const now = left <= c.turn ? c.real : c.show; out.x = now[1]; out.y = now[2]; if (p.sw.btn !== now[0]) out[now[0]] = true; if (left <= c.turn) out.slice = c.slice; return out;
   }

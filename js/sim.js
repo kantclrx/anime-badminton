@@ -12,6 +12,7 @@ export const T = {
   charge: 30, late: 8,                                             // ง้างกี่ติ๊กจึงเต็มแรง, น้อยกว่านี้คือตีไม่ทัน
   stumble: 20, stumbleFake: 34, split: 28,                         // เสียหลัก, ก้าวแรกไวเมื่อยืนรอ
   rush: .045, fakeQ: .4, fakeP: .72,                              // กดกระชั้นหรือหลอก = ลูกแม่นน้อยลง เบาลง   หมดแรงแล้วฝืนหลอก = ลูกอ่อน
+  backP: .8,                                                       // แบ็คแฮนด์เหนือหัวเบากว่า (ของจริงตบได้ราว 52 เทียบ 68 เมตร/วินาที)
   feint: 28, smash: 4, regen: 3.6, tiredAt: 18,                      // แรง
   smashRate: .8, smashSoft: .5, smashNear: .14,                                                   // ลูกตบบินช้ากว่าจริงเล็กน้อยให้มือถือรับทัน (1 = เท่าจริง)   ลูกอื่นทุกแบบใช้เวลาจริง
   help: 2.3,                                                       // กดแล้วเกมวิ่งเข้าหาลูกให้ เพราะจอยกลายเป็นการเล็ง   ไกลกว่านี้วิ่งได้ช้าลง
@@ -44,7 +45,15 @@ export function meet(p, sh, from = 5, run = T.run) {
   return best || near;
 }
 // ยืนตรงไหนจึงตีจุดนั้นถนัด: ลูกเหนือหัวอยู่ชิดไหล่ขวา ลูกต่ำต้องห่างตัวพอให้แขนกับไม้เหยียดได้
-export const stand = (p, q) => { const s = sideOf(p), k = M.max(0, M.min(1, (1.85 - q.y) / .6)); return { x: q.x - s * (.36 + .22 * k), z: M.max(.55, M.abs(q.z) + .26 + .30 * k) * s }; };
+// side: 0 โฟร์แฮนด์  1 แบ็คแฮนด์ (ลูกอยู่ซ้าย)  2 ตีอ้อมหัว (ลูกอยู่เหนือหัวค่อนซ้าย)
+export const SIDE = { fore: 0, back: 1, round: 2 };
+export const stand = (p, q, side = 0) => { const s = sideOf(p), k = M.max(0, M.min(1, (1.85 - q.y) / .6)), o = .36 + .22 * k; return { x: q.x - s * (side === 1 ? -o : side === 2 ? .02 : o), z: M.max(.55, M.abs(q.z) + .26 + .30 * k) * s }; };
+
+// ลูกต่ำฝั่งซ้ายใช้แบ็คแฮนด์   ลูกสูงฝั่งซ้ายตีอ้อมหัวถ้าไปทัน ไม่ทันจึงหันหลังตีแบ็คแฮนด์   t = อีกกี่ติ๊กถึงจุดนัดพบ
+export function pick(p, q, t) {
+  const lat = (q.x - p.x) * sideOf(p); if (q.y < 1.55) return lat < -.05 ? 1 : 0; if (lat > .05) return 0;
+  const g = stand(p, q, 2); return M.hypot(g.x - p.x, g.z - p.z) > T.run * T.swingRun * M.max(0, t * DT - .1) + .25 ? 1 : 2;
+}
 
 // ลูกแบบไหน จะไปลงตรงไหน   ใช้ทั้งตอนตีจริงและวงเล็งบนจอ จึงบอกตรงกันเสมอ
 export function plan(p, h, z, btn, ax, ay, power, q) {
@@ -78,9 +87,9 @@ export function fakeOf(sw, ax, ay) {
 }
 function strike(w, i, inp) {
   const p = w.p[i], sw = p.sw, sh = w.sh, sh0 = { y: sh.y, z: sh.z }, d = M.hypot(sh.x - p.x, sh.z - p.z), fake = fakeOf(sw, inp.x, inp.y), seen = sw.seen;
-  const power = M.min(1, sw.t / T.charge) * (p.st < T.tiredAt ? .6 : 1) * (fake && fake !== 'slice' ? T.fakeP : 1), a = plan(p, sh.y, sh.z, sw.btn, inp.x, inp.y, power, quality(p, d, fake, sh));
+  const power = M.min(1, sw.t / T.charge) * (p.st < T.tiredAt ? .6 : 1) * (fake && fake !== 'slice' ? T.fakeP : 1) * (sw.side === 1 && sh.y > 1.55 ? T.backP : 1), a = plan(p, sh.y, sh.z, sw.btn, inp.x, inp.y, power, quality(p, d, fake, sh));
   if (fake) p.st = M.max(0, p.st - T.feint * (fake === 'slice' ? .5 : 1)); if (a.kind === 'smash') p.st = M.max(0, p.st - T.smash);
-  launch(w, i, a, sw.slice, { fake: a.kind === 'weak' ? '' : fake, seen: { ...seen }, power, late: sw.t < T.late, ax: inp.x, ay: inp.y });
+  launch(w, i, a, sw.slice, { fake: a.kind === 'weak' ? '' : fake, seen: { ...seen }, power, late: sw.t < T.late, side: sw.side, ax: inp.x, ay: inp.y });
   p.sw = null; p.off = 9;
   // คนรับ: กำลังวิ่งผิดทาง = เสียหลัก   ยืนรอ = ออกตัวไว
   for (let k = 0; k < w.p.length; k++) {
@@ -139,7 +148,7 @@ function control(w, i, n) {
   const p = w.p[i], s = sideOf(p), sv = w.phase === 'serve'; let gx = n.x * s, gz = n.y * s, max = T.run * (p.st < T.tiredAt ? T.tired : 1) * (p.split ? 1.14 : 1);
   if (p.off) p.off--; if (p.split) p.split--;
   const coming = w.phase === 'rally' && w.last !== p.team && !w.sh.net;
-  if (coming && !p.sw && !p.off && (n.hard || n.soft)) { const b = n.hard ? 'hard' : 'soft'; p.sw = { t: 0, btn: b, slice: 0, log: [], seen: { btn: b, x: n.x, y: n.y }, m: meet(p, w.sh) }; if (!p.sw.m) p.sw = null; }
+  if (coming && !p.sw && !p.off && (n.hard || n.soft)) { const b = n.hard ? 'hard' : 'soft'; p.sw = { t: 0, btn: b, slice: 0, log: [], seen: { btn: b, x: n.x, y: n.y }, m: meet(p, w.sh), side: 0 }; if (!p.sw.m) p.sw = null; else p.sw.side = pick(p, p.sw.m, p.sw.m.j - w.sh.n); }
   else if (p.sw && !p.sw.serve) { if (n.hard) p.sw.btn = 'hard'; if (n.soft) p.sw.btn = 'soft'; }
   const sw = p.sw;
   if (sw) {
@@ -148,7 +157,7 @@ function control(w, i, n) {
     sw.log.push([sw.btn, n.x, n.y]); if (sw.log.length > T.see) { const o = sw.log.shift(); sw.seen = { btn: o[0], x: o[1], y: o[2] }; }
     if (!sw.serve) {
       if (!coming) p.sw = null;
-      else { if (sw.t % 6 === 0 || !sw.m) { const m = meet(p, w.sh, 2); if (m && (m.ok || !sw.m?.ok)) sw.m = m; } const g = sw.m && stand(p, sw.m), dx = g ? g.x - p.x : 0, dz = g ? g.z - p.z : 0, d = M.hypot(dx, dz);
+      else { if (sw.t % 6 === 0 || !sw.m) { const m = meet(p, w.sh, 2); if (m && (m.ok || !sw.m?.ok)) { sw.m = m; if (m.j - w.sh.n > 18) sw.side = pick(p, m, m.j - w.sh.n); } } const g = sw.m && stand(p, sw.m, sw.side), dx = g ? g.x - p.x : 0, dz = g ? g.z - p.z : 0, d = M.hypot(dx, dz);
         if (g) { const k = M.min(1, d * 7) / (d || 1); gx = dx * k; gz = dz * k; } max *= d < T.help ? T.swingRun : T.swingFar; }
     }
   }
