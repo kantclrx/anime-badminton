@@ -5,7 +5,7 @@ const at = f => new URL('../assets/' + f, import.meta.url).href;
 let D = null;
 export async function loadBody() {
   if (D) return D;
-  const [buf, tex] = await Promise.all([fetch(at('player.bin')).then(r => { if (!r.ok) throw new Error('player.bin ' + r.status); return r.arrayBuffer(); }), new T.TextureLoader().loadAsync(at('player.webp'))]);
+  const [buf, tex] = await Promise.all([import('../assets/player.js').then(m => Uint8Array.from(atob(m.default), c => c.charCodeAt(0)).buffer), new T.TextureLoader().loadAsync(at('player.webp'))]);
   const n = new DataView(buf).getUint32(0, true), head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), o = 4 + n, geo = {};
   for (const [k, p] of Object.entries(head.parts)) {
     const g = geo[k] = new T.BufferGeometry(), A = (C, off, len, size, norm) => new T.BufferAttribute(new C(buf.slice(o + off, o + off + len * C.BYTES_PER_ELEMENT)), size, norm);
