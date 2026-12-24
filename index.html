@@ -52,6 +52,8 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 @keyframes pop{0%{opacity:0;scale:.4}14%{opacity:1;scale:1.12}24%{scale:1}78%{opacity:1;translate:0 -8px}100%{opacity:0;translate:0 -20px}}
 #why{position:absolute;left:50%;bottom:var(--b);transform:translateX(-50%);width:max-content;max-width:min(46vw,460px);text-align:center;background:rgba(18,22,58,.9);border-left:6px solid var(--c,#fff);padding:8px 18px;pointer-events:none}
 #why b{display:block;font-size:22px;font-weight:800;font-style:italic;color:var(--c)}#why span{font-size:16px}
+#net{position:absolute;left:var(--l);top:calc(var(--t) + 58px);max-width:min(32vw,300px);background:rgba(18,22,58,.86);border-radius:8px;padding:4px 10px;font-size:13px;pointer-events:none}#net.big{font-size:15px;font-weight:600;border-left:6px solid var(--sun)}
+#roomMsg{font-size:19px;margin-top:10px;font-weight:600;color:var(--sun)}#roomTip{font-size:15px;margin-top:8px}
 #goal{position:absolute;left:var(--l);top:var(--t);max-width:min(40vw,330px);background:rgba(18,22,58,.86);padding:8px 14px;pointer-events:none;border-left:6px solid var(--sun)}
 #goal b{display:block;font-size:17px;font-weight:600}#goal span{font-size:14px}
 /* หน้าจอ */
@@ -63,11 +65,12 @@ h1 em{color:var(--sun)}
 .go{display:grid;gap:9px}
 .btn{min-height:48px;padding:8px 18px;text-align:left;font-weight:600;font-size:17px;background:#2a3180;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);display:flex;justify-content:space-between;align-items:center;gap:12px}
 .btn small{font-weight:400;font-size:14px;color:#d5dbff}.btn.p{background:var(--hot);font-weight:800;font-style:italic;font-size:21px;min-height:56px}.btn.p small{color:#fff;font-style:normal}
-.btn:active{filter:brightness(1.2)}
+.bots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.bots .btn{display:grid;gap:0;align-content:center;justify-content:start;padding:8px 14px;line-height:1.25}.bots small{font-size:13px}@media (max-height:360px),(max-width:480px){.bots small{display:none}.bots .btn{padding:6px 10px;font-size:16px;justify-content:center}}@media (max-height:360px){#menu .row span{display:none}}
+.btn:active{filter:brightness(1.2)}.btn:disabled{opacity:.6}
 .row{display:flex;gap:9px;flex-wrap:wrap;align-items:center;font-size:14px}.row .chip{min-height:44px;min-width:44px;padding:0 14px;border-radius:8px;background:rgba(255,255,255,.12);font-weight:600}.chip[aria-pressed=true]{background:#fff;color:var(--ink)}
 table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}td{padding:4px 0;border-bottom:1px solid rgba(255,255,255,.16)}td:last-child{text-align:right;font-weight:600}
 #turn{display:none}
-@media (orientation:portrait){.in{grid-template-columns:1fr}#turn{display:block;position:absolute;left:50%;bottom:calc(var(--b) + 190px);transform:translateX(-50%);background:rgba(18,22,58,.8);padding:5px 14px;font-size:14px;pointer-events:none;white-space:nowrap}#goal{top:calc(var(--t) + 62px);max-width:80vw}#why{bottom:calc(var(--b) + 225px);max-width:88vw}.keysmode #turn{display:none}}
+@media (orientation:portrait){#net{max-width:80vw}.in{grid-template-columns:1fr}#turn{display:block;position:absolute;left:50%;bottom:calc(var(--b) + 190px);transform:translateX(-50%);background:rgba(18,22,58,.8);padding:5px 14px;font-size:14px;pointer-events:none;white-space:nowrap}#goal{top:calc(var(--t) + 62px);max-width:80vw}#why{bottom:calc(var(--b) + 225px);max-width:88vw}.keysmode #turn{display:none}}
 @media (max-height:360px){h1{font-size:25px}.row .chip{padding:0 10px}.row{gap:6px}.rules{font-size:14px;gap:5px}.btn{min-height:44px;padding-block:5px}.btn.p{min-height:48px}.go{gap:5px}}
 @media (prefers-reduced-motion:reduce){.pop{animation:fade .95s both}@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}}
 </style>
@@ -86,6 +89,7 @@ table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:ta
     <div id="turn">Turn your phone sideways for easier controls</div>
     <button class="tool" id="full" aria-label="Full screen" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button>
     <button class="tool" id="pause">Pause</button>
+    <div id="net" role="status" hidden></div>
     <div id="why" hidden><b></b><span></span></div>
   </div>
   <div id="pops"></div>
@@ -102,12 +106,20 @@ table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:ta
       </ul></div>
     <div class="go">
       <button class="btn p" id="goPractice">Practice first <small>about 2 min</small></button>
-      <button class="btn" data-lv="easy">Easy bot <small>falls for feints</small></button>
-      <button class="btn" data-lv="mid">Medium bot <small>starts to fool you</small></button>
-      <button class="btn" data-lv="hard">Hard bot <small>learns your habits</small></button>
+      <button class="btn" id="goFriend" hidden>Play a friend <small>send a link</small></button>
+      <div class="bots"><button class="btn" data-lv="easy">Easy bot <small>falls for feints</small></button><button class="btn" data-lv="mid">Medium bot <small>starts to fool you</small></button><button class="btn" data-lv="hard">Hard bot <small>learns your habits</small></button></div>
       <div class="row"><span>Play to</span><button class="chip" data-to="5">5 pts</button><button class="chip" data-to="11">11 pts</button><button class="chip" id="snd">Sound: on</button><button class="chip" id="full2">Full screen</button></div>
     </div></div></section>
-  <section class="scr" id="stop" hidden><div class="in"><h2>Paused</h2><div class="go"><button class="btn p" id="resume">Resume</button><button class="btn" id="snd2">Sound: on</button><button class="btn" id="quit">Back to menu</button></div></div></section>
+  <section class="scr" id="room" hidden><div class="in">
+    <div><h2>Play a friend</h2><p id="roomMsg" role="status"></p><p id="roomTip"></p></div>
+    <div class="go">
+      <button class="btn p" id="share">Send the link</button>
+      <button class="btn p" id="ready" hidden>Ready</button>
+      <button class="btn" id="copyLink">Copy the link</button>
+      <div class="row" id="roomTo"><span>Play to</span><button class="chip" data-to="5">5 pts</button><button class="chip" data-to="11">11 pts</button></div>
+      <button class="btn" id="roomBack">Back to menu</button>
+    </div></div></section>
+  <section class="scr" id="stop" hidden><div class="in"><h2 id="stopT">Paused</h2><div class="go"><button class="btn p" id="resume">Resume</button><button class="btn" id="snd2">Sound: on</button><button class="btn" id="quit">Back to menu</button></div></div></section>
   <section class="scr" id="end" hidden><div class="in"><div><h2 id="endT"></h2><table id="endS"></table></div><div class="go"><button class="btn p" id="again">One more</button><button class="btn" id="home">Change level</button><button class="btn" id="copy">Copy result for Claude</button><p id="copyMsg" role="status" style="font-size:14px"></p></div></div></section>
 </div>
 <script type="module" src="js/main.js"></script>

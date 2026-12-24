@@ -7,6 +7,7 @@ import { makeScene } from './scene.js';
 import { Fighter, LOOKS, loadBody } from './rig.js';
 import { Input } from './input.js';
 import { sfx, wake, sleep, setSound } from './sound.js';
+import { Online } from './online.js';
 const $ = s => document.querySelector(s), canvas = $('#c'), sc = makeScene(canvas), input = new Input(document);
 // ทั้งสองคนยืนตรงสูงราว 1.8 เมตร เทียบกับเน็ต 1.55 เมตรและสนามขนาดจริง   ความชัดของคู่แข่งมาจากมุมกล้อง ไม่ใช่การขยายตัว
 try { await loadBody(); $('#load').remove(); } catch (e) { $('#load').textContent = 'Could not load the players. Check your connection and reload.'; throw e; }
@@ -23,14 +24,16 @@ function pop(txt, x, y, z, color, xl) { const [l, t] = sc.toScreen(x, y, z), d =
 function why(title, text, color, sec = 1.9) { $('#pops').textContent = ''; const e = $('#why'); e.hidden = false; e.style.setProperty('--c', color); e.children[0].textContent = title; e.children[1].textContent = text; e.children[1].hidden = !text; whyT = sec; }
 
 /* ---------- เริ่มและจบ ---------- */
-const show = id => { for (const s of ['menu', 'stop', 'end']) $('#' + s).hidden = s !== id; $('#hud').hidden = mode === 'menu'; input.on = mode === 'play' || mode === 'practice'; };
-function begin(m) {
-  mode = m; w = newWorld({ to: m === 'menu' ? 99 : to, server: 0, practice: m === 'practice' }); seed = (seed * 48271 + 11) % 2147483647;
-  bots = m === 'menu' ? [new Bot(0, 'hard', seed), new Bot(1, 'hard', seed + 1)] : [null, m === 'practice' ? new Coach(1, seed) : new Bot(1, level, seed)];
+const show = id => { for (const s of ['menu', 'room', 'stop', 'end']) $('#' + s).hidden = s !== id; $('#hud').hidden = mode === 'menu'; input.on = mode === 'play' || mode === 'practice'; };
+let net = null; // การเล่นกับเพื่อน   null = เล่นในเครื่องนี้
+function begin(m, duel) {
+  if (net && !duel) { net.leave(); net = null; } $('#net').hidden = true;
+  mode = m; w = duel ? duel.view() : newWorld({ to: m === 'menu' ? 99 : to, server: 0, practice: m === 'practice' }); seed = (seed * 48271 + 11) % 2147483647;
+  bots = duel ? [null, null] : m === 'menu' ? [new Bot(0, 'hard', seed), new Bot(1, 'hard', seed + 1)] : [null, m === 'practice' ? new Coach(1, seed) : new Bot(1, level, seed)];
   if (m !== 'menu' && new URLSearchParams(location.search).has('auto')) bots[0] = new Bot(0, 'mid', seed + 7);
   stat = { fake: 0, fakeWin: 0, fooled: 0, read: 0, long: 0, smash: 0, mine: 0, t: 0, frames: 0, slowF: 0, worst: 0, start: performance.now() }; shots = []; prev = null; acc = 0; slow = 0; whyT = 0; $('#why').hidden = true; $('#pops').textContent = ''; for (const r of rigs) { r.mood = ''; r.hit = null; } input.clear();
-  $('#goal').hidden = m !== 'practice'; $('#score').hidden = $('#stFoe').hidden = m === 'practice'; $('#foeName').textContent = (LEVELS[level]?.name || '') + ' bot'; goal = got = 0; if (m === 'practice') goalText(); hudKeys(); show(m === 'menu' ? 'menu' : ''); hud();
-  if (m === 'play') pop(`First to ${to}`, 0, 2.4, 0, '#ffcf3d', true);
+  $('#goal').hidden = m !== 'practice'; $('#score').hidden = $('#stFoe').hidden = m === 'practice'; $('#foeName').textContent = duel ? 'FRIEND' : (LEVELS[level]?.name || '') + ' bot'; goal = got = 0; if (m === 'practice') goalText(); hudKeys(); show(m === 'menu' ? 'menu' : ''); hud();
+  if (m === 'play') pop(`First to ${w.to}`, 0, 2.4, 0, '#ffcf3d', true);
 }
 const hudKeys = () => { const k = input.used === 'keys'; $('#hud').classList.toggle('keysmode', k); $('#keys').hidden = !k; $('#game').classList.toggle('pc', k); };
 const GOALS = [
@@ -44,8 +47,8 @@ function finish(team) {
   const me = team === 0, m = (performance.now() - stat.start) / 60000; mode = 'end'; rigs[0].mood = me ? 'win' : 'lose'; rigs[1].mood = me ? 'lose' : 'win'; sfx.over(me);
   const fps = stat.frames / (stat.t || 1), rows = [['Feints that worked', `${stat.fakeWin} of ${stat.fake}`], ['Times fooled', `${stat.fooled}`], ['Feints you read', `${stat.read}`], ['Longest rally', `${stat.long} shots`], ['Points from smashes', `${stat.smash}`], ['Time', `${m.toFixed(1)} min`], ['Frame rate', `${fps.toFixed(0)} fps`]];
   $('#endT').textContent = `${me ? 'You win' : 'You lose'} ${w.score[0]}–${w.score[1]}`; const tb = $('#endS'); tb.textContent = ''; for (const r of rows) { const tr = tb.insertRow(); for (const c of r) tr.insertCell().textContent = c; }
-  stat.text = [`Badminton stage 1 · ${LEVELS[level].name} bot · ${me ? 'Win' : 'Loss'} ${w.score.join('–')}`, ...rows.map(r => r.join(': ')), `Frames under 40 fps: ${(stat.slowF / (stat.frames || 1) * 100).toFixed(1)}% · screen ${innerWidth}x${innerHeight} · sharpness ${ratio}`, `Points won by: ${shots.filter(s => !s[0]).map(s => s[1]).join(', ') || '-'}`, `Points lost to: ${shots.filter(s => s[0]).map(s => s[1]).join(', ') || '-'}`].join('\n');
-  $('#copyMsg').textContent = ''; setTimeout(() => { if (mode === 'end') show('end'); }, 1700); input.on = false;
+  stat.text = [`Badminton ${net ? 'stage 2 · friend' : `stage 1 · ${LEVELS[level].name} bot`} · ${me ? 'Win' : 'Loss'} ${w.score.join('–')}`, ...rows.map(r => r.join(': ')), ...(net ? [net.report()] : []), `Frames under 40 fps: ${(stat.slowF / (stat.frames || 1) * 100).toFixed(1)}% · screen ${innerWidth}x${innerHeight} · sharpness ${ratio}`, `Points won by: ${shots.filter(s => !s[0]).map(s => s[1]).join(', ') || '-'}`, `Points lost to: ${shots.filter(s => s[0]).map(s => s[1]).join(', ') || '-'}`].join('\n');
+  $('#copyMsg').textContent = ''; setTimeout(() => { if (mode === 'end') { show('end'); if (net) net.paint(); } }, 1700); $('#again').textContent = 'One more'; $('#home').textContent = net ? 'Leave' : 'Change level'; input.on = false;
 }
 function hud() { if (!w) return; $('#sMe').textContent = w.score[0]; $('#sFoe').textContent = w.score[1]; $('#boxMe').classList.toggle('sv', w.server === 0); $('#boxFoe').classList.toggle('sv', w.server === 1); }
 
@@ -58,7 +61,8 @@ function events() {
       sc.shot(e.kind, e.power, e.slice); sc.hit(e); rigs[e.i].swing(e); if (live) sfx.hit(e.kind, e.power, e.i === 1); if (!live) continue;
       last_[e.i] = e; const p = w.p[e.i]; if (e.kind === 'smash' && e.power > .8) pop('SMASH!', e.x, e.h + .5, e.z, '#ff7a3c', e.i === 0); if (e.i === 0) { if (e.late) pop('Too late', p.x, 0, p.z + 1.1, '#ffffff'); else if (e.kind === 'weak') pop('Weak shot', p.x, 0, p.z + 1.1, '#ffffff'); if (e.fake) stat.fake++; try { navigator.vibrate?.(e.kind === 'smash' ? 28 : 12); } catch { } }
     }
-    if (e.k === 'trip') { const p = w.p[e.i]; sc.dust(p.x, p.z, 5); if (!live) continue; if (e.fake) { foul = { i: e.i, e: last_[e.by] }; if (!calm) slow = .32; if (e.i === 0) { stat.fooled++; pop('FOOLED!', p.x, 0, p.z + 1.1, '#ff6b81', true); sfx.fooled(); } else { stat.fakeWin++; pop('GOT THEM!', p.x, 2.9, p.z, '#ffcf3d', true); sfx.fool(); } } else if (e.i === 0) pop('Wrong way', p.x, 0, p.z + 1.1, '#ffffff'); }
+    if (e.k === 'sure') { const o = last_[e.i]; last_[e.i] = e; if (o && o.kind !== e.kind) sc.shot(e.kind, e.power, e.slice); } // ผลจริงหลังปุ่มของเพื่อนมาครบ
+    if (e.k === 'trip') { const p = w.p[e.i]; sc.dust(p.x, p.z, 5); if (!live) continue; if (e.fake) { foul = { i: e.i, e: last_[e.by] }; if (!calm && !net) slow = .32; if (e.i === 0) { stat.fooled++; pop('FOOLED!', p.x, 0, p.z + 1.1, '#ff6b81', true); sfx.fooled(); } else { stat.fakeWin++; pop('GOT THEM!', p.x, 2.9, p.z, '#ffcf3d', true); sfx.fool(); } } else if (e.i === 0) pop('Wrong way', p.x, 0, p.z + 1.1, '#ffffff'); }
     if (e.k === 'read' && live) { const p = w.p[e.i]; if (e.i === 0) { stat.read++; pop('READ IT!', p.x, 0, p.z + 1.1, '#8df06a'); sfx.read(); } else pop('They read it', p.x, 2.9, p.z, '#ffffff'); }
     if (e.k === 'miss' && live && e.i === 0) pop('Out of reach', w.p[0].x, 0, w.p[0].z + 1.1, '#ffffff');
     if (e.k === 'net' && live) sfx.net(); if (e.k === 'land') { sc.dust(e.x, e.z, 6, '#ffffff'); if (live) sfx.land(); }
@@ -76,7 +80,12 @@ const last_ = [null, null];
 
 /* ---------- ลูป ---------- */
 const snap = () => ({ p: w.p.map(p => ({ x: p.x, z: p.z })), sh: w.sh && { x: w.sh.x, y: w.sh.y, z: w.sh.z }, o: w.sh?.o });
-function tick() { prev = snap(); const inp = w.p.map((p, i) => bots[i] ? bots[i].step(w) : mode === 'end' ? NONE : rest(w, i, input.read(p.sw, !p.off && (w.phase === 'serve' ? w.server === 0 && w.T > 24 : w.phase === 'rally' && w.last === 1 && !w.sh.net)), memo)); mine = inp[0]; if (mode === 'practice') w.p[0].st = 100; step(w, inp); events(); }
+// อ่านปุ่มของเราจากโลกที่เห็นบนจอ (เราเป็นคนที่ 0 เสมอ)
+const pilot = new URLSearchParams(location.search).has('auto') ? new Bot(0, 'mid', seed) : null; // ไว้ทดสอบ
+const hands = p => mode === 'end' || net?.menu ? NONE : pilot ? pilot.step(w) : rest(w, 0, input.read(p.sw, !p.off && (w.phase === 'serve' ? w.server === 0 && w.T > 24 : w.phase === 'rally' && w.last === 1 && !w.sh.net)), memo);
+function tickNet() { const old = snap(); if (!net.duel?.tick(() => mine = hands(w.p[0]))) return false; prev = old; w = net.duel.view(); w.ev = net.duel.events(); events(); return true; }
+function tick() { if (net && mode !== 'menu') return tickNet(); // หลังหน้ารอยังเป็นบอทเล่นกันให้ดู
+  prev = snap(); const inp = w.p.map((p, i) => bots[i] ? bots[i].step(w) : hands(p)); mine = inp[0]; if (mode === 'practice') w.p[0].st = 100; step(w, inp); events(); return true; }
 const memo = {}; let mine = NONE, ratio = 1;
 const mix = (a, b, k) => a + (b - a) * k;
 function draw(k, dt) {
@@ -104,7 +113,7 @@ function frame(t) {
   if ((mode === 'play' || mode === 'practice') && raw < 240) { stat.frames++; stat.t += raw / 1000; if (raw > 25) stat.slowF++; }
   // เครื่องช้า: ลดความคมของภาพแทนการกระตุก
   ema += (raw - ema) * .04; if (++warm > 90 && ema > 21 && ratio > 1) { warm = 0; ratio = Math.max(1, ratio - .35); size(); }
-  let k = 1; if (slow > 0) { slow -= dt; k = .35; } acc += dt * k; let n = 0; while (acc >= DT && n++ < 5) { acc -= DT; tick(); if (still) still--; } if (n >= 5) acc = 0; draw(Math.min(1, acc / DT), dt * k);
+  let k = 1; if (slow > 0) { slow -= dt; k = .35; } if (net) { net.pulse(); if (!net) return; if (mode !== 'menu') k = net.duel?.pace ?? 1; } acc += dt * k; let n = 0; while (acc >= DT && n++ < 5) { acc -= DT; if (!tick()) { acc = 0; prev = null; break; } if (still) still--; } if (n >= 5) acc = 0; draw(Math.min(1, acc / DT), dt * k);
 }
 function size() { const W = innerWidth, H = innerHeight; if (W && H) sc.fit(W, H, ratio); }
 
@@ -113,8 +122,8 @@ const snd = () => { for (const id of ['#snd', '#snd2']) $(id).textContent = 'Sou
 document.addEventListener('pointerdown', wake, true); document.addEventListener('keydown', wake, true); document.addEventListener('click', e => { if (e.target.closest('.btn,.chip,.tool')) sfx.tap(); });
 $('#goPractice').onclick = () => begin('practice'); document.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { level = b.dataset.lv; save.set('lv', level); begin('play'); }); document.querySelectorAll('[data-to]').forEach(b => b.onclick = () => { to = +b.dataset.to; save.set('to', to); chips(); });
 $('#snd').onclick = $('#snd2').onclick = () => { sound = !sound; save.set('snd', sound ? '1' : '0'); snd(); };
-let was = 'play'; const halt = () => { if (mode !== 'play' && mode !== 'practice') return; was = mode; mode = 'stop'; show('stop'); input.clear(); };
-$('#pause').onclick = halt; $('#resume').onclick = () => { mode = was; show(''); last = performance.now(); acc = 0; }; $('#quit').onclick = $('#home').onclick = () => begin('menu'); $('#again').onclick = () => begin('play');
+let was = 'play'; const halt = () => { if (net && mode === 'play') { net.menu = true; $('#stopT').textContent = 'The match keeps going'; $('#quit').textContent = 'Leave the match'; show('stop'); input.on = false; input.clear(); return; } if (mode !== 'play' && mode !== 'practice') return; $('#stopT').textContent = 'Paused'; $('#quit').textContent = 'Back to menu'; was = mode; mode = 'stop'; show('stop'); input.clear(); };
+$('#pause').onclick = halt; $('#resume').onclick = () => { if (net) { net.menu = false; show(''); return; } mode = was; show(''); last = performance.now(); acc = 0; }; $('#quit').onclick = $('#home').onclick = () => begin('menu'); $('#again').onclick = () => net ? net.ready() : begin('play');
 $('#copy').onclick = async () => { const m = $('#copyMsg'); try { await navigator.clipboard.writeText(stat.text); m.textContent = 'Copied. Paste it in the chat.'; } catch { m.textContent = stat.text; m.style.whiteSpace = 'pre-line'; } };
 // เต็มจอ: ใช้ได้เฉพาะตอนผู้เล่นกดเอง และบางเครื่อง (iPhone) ไม่รองรับ
 const full = () => document.fullscreenElement || document.webkitFullscreenElement, fullUi = () => { const f = !!full(); $('#full').setAttribute('aria-label', f ? 'Exit full screen' : 'Full screen'); $('#full').setAttribute('aria-pressed', f); $('#full2').textContent = f ? 'Exit full screen' : 'Full screen'; size(); };
@@ -123,8 +132,11 @@ async function goFull() {
   catch { const n = $('#note'); n.hidden = false; clearTimeout(goFull.t); goFull.t = setTimeout(() => { n.hidden = true; }, 3500); }
 }
 $('#full').onclick = $('#full2').onclick = e => { e.currentTarget.blur(); goFull(); }; for (const k of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(k, fullUi);
-addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) goFull(); if (e.code === 'Escape') mode === 'stop' ? $('#resume').click() : halt(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { halt(); sleep(); } else wake_(); }); const wake_ = () => { last = performance.now(); }; 
+addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) goFull(); if (e.code === 'Escape') mode === 'stop' || net?.menu ? $('#resume').click() : halt(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!net) halt(); sleep(); } else wake_(); }); const wake_ = () => { last = performance.now(); }; 
 input.ground = sc.toGround; input.depth = (btn, y) => { const p = w.p[0], v = p.sw, m = v?.m; if (!m) return 3.5 - y * 3; return -plan(p, m.y, m.z, btn, 0, y, Math.min(1, (v.t + m.j - w.sh.n) / T.charge) * (p.st < T.tiredAt ? .6 : 1), 1).z; }; input.onpress = hudKeys; addEventListener('keydown', () => { if (input.on) hudKeys(); });
 addEventListener('resize', size); ratio = Math.min(2, devicePixelRatio || 1); if (matchMedia('(hover:hover) and (pointer:fine)').matches) { input.used = 'keys'; $('#game').classList.add('pc'); }
-size(); snd(); chips(); begin('menu'); requestAnimationFrame(t => { last = t; frame(t); });
-if (new URLSearchParams(location.search).has('dev')) window.G = { get w() { return w; }, get mode() { return mode; }, get stat() { return stat; }, size, set goal(v) { goal = v; got = 0; goalText(); }, get goal() { return goal; }, begin, sc, rigs, input, set level(v) { level = v; }, set to(v) { to = v; }, freeze(v) { if (v) { was = mode; mode = 'stop'; } else mode = was; }, tick, draw, draw2(dt) { const f = sc.draw; sc.draw = () => { }; draw(1, dt); sc.draw = f; } };
+// เล่นกับเพื่อน: ปุ่มขึ้นเฉพาะบนเว็บที่มีตัวส่งต่อ   เปิดจากลิงก์ห้องก็เข้าห้องเลย
+const lobby = name => { begin('menu'); net = new Online({ name, to, show, begin: d => { net.menu = false; begin('play', d); }, mode: () => mode, quit: () => begin('menu') }); show('room'); };
+$('#goFriend').onclick = () => lobby(''); $('#roomBack').onclick = () => begin('menu'); document.querySelectorAll('#roomTo [data-to]').forEach(b => b.addEventListener('click', () => net?.setTo(to)));
+size(); snd(); chips(); begin('menu'); Online.can().then(ok => { $('#goFriend').hidden = !ok; const n = Online.linked(); if (ok && n) lobby(n); }); requestAnimationFrame(t => { last = t; frame(t); });
+if (new URLSearchParams(location.search).has('dev')) window.G = { get w() { return w; }, get net() { return net; }, get mode() { return mode; }, get stat() { return stat; }, size, set goal(v) { goal = v; got = 0; goalText(); }, get goal() { return goal; }, begin, sc, rigs, input, set level(v) { level = v; }, set to(v) { to = v; }, freeze(v) { if (v) { was = mode; mode = 'stop'; } else mode = was; }, tick, draw, draw2(dt) { const f = sc.draw; sc.draw = () => { }; draw(1, dt); sc.draw = f; } };

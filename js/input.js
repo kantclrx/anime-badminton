@@ -1,7 +1,8 @@
 // มือซ้าย: จอยเกิดตรงที่แตะ   มือขวา: สองปุ่ม แรง/นุ่ม ปัดบนปุ่ม = สไลซ์   คอม: WASD วิ่ง เมาส์ชี้จุดที่จะตี คลิกซ้ายแรง คลิกขวานุ่ม   หรือ J แรง K นุ่ม แล้วเล็งด้วย WASD (Shift = ชิดเส้น)   U/I สไลซ์
 import { COURT } from './sim.js';
 // ปุ่มทิศมีแค่กดหรือไม่กด ถ้าส่งค่าสุดขอบ การแตะทิศใกล้โดนลูกจะกลายเป็นการหลอกโดยไม่ตั้งใจและลูกออก จึงเล็งในเส้นไว้ก่อน
-export const KEYAIM = .72, cl = (v, a, b) => Math.max(a, Math.min(b, v));
+// นิ้วโป้งบนจอยคลาดง่ายกว่าเมาส์ จึงกันขอบไว้นิดเดียวตอนเล็ง (ไม่เกี่ยวกับการวิ่ง) ให้มือถือกับคอมสูสีกัน วัดด้วย tools/fair.mjs
+export const STICKAIM = .92, KEYAIM = .72, cl = (v, a, b) => Math.max(a, Math.min(b, v));
 const KEEP = 9; // กดก่อนเวลาได้ 9 ติ๊ก (0.15 วินาที)
 export class Input {
   constructor(root) {
@@ -33,6 +34,7 @@ export class Input {
   read(sw, can) {
     const K = this.keys, h = (...c) => c.some(k => K.has(k)) ? 1 : 0; let x = this.x, y = this.y; const kx = h('KeyD', 'ArrowRight') - h('KeyA', 'ArrowLeft'), ky = h('KeyS', 'ArrowDown') - h('KeyW', 'ArrowUp'); if (kx || ky) { const l = Math.hypot(kx, ky); x = kx / l; y = ky / l; }
     if (this.used === 'keys' && (sw || (this.want && can))) { if (this.by === 'mouse') ({ x, y } = this.point(this.want?.b || sw.btn)); else { const m = h('ShiftLeft', 'ShiftRight') ? 1 : KEYAIM; x = kx * m; y = ky * m; } }
+    if (this.used === 'touch' && (sw || (this.want && can))) { x = cl(x, -STICKAIM, STICKAIM); y = cl(y, -STICKAIM, STICKAIM); }
     const out = { x, y, hard: false, soft: false, slice: 0 }; if (this.want) { if (sw && sw.btn === this.want.b) this.want = null; else { out[this.want.b] = true; if (--this.want.t <= 0) this.want = null; } }
     if (this.slice) { out.slice = this.slice; if (--this.st <= 0) this.slice = 0; } return out;
   }

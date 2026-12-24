@@ -27,7 +27,7 @@ export class Bot {
     this.eyes.push(foe.sw && !foe.sw.serve ? { btn: foe.sw.seen.btn, x: foe.sw.seen.x, y: foe.sw.seen.y, m: foe.sw.m } : null); const eye = this.eyes.length > (L.eye ?? L.react) ? this.eyes.shift() : null;
     if (w.phase === 'serve') {
       this.bite = null; this.key = '';
-      if (w.server === p.team) { if (w.T < 2) { this.wait = 60 + R() * 45 | 0; this.sv = [R() < .62, (R() * 2 - 1) * .8]; } if (w.T === this.wait) out[this.sv[0] ? 'hard' : 'soft'] = true; if (w.T >= this.wait) out.x = this.sv[1]; }
+      if (w.server === p.team) { if (w.T < 2 || !this.sv) { this.wait = w.T + 60 + R() * 45 | 0; /* !sv = เข้ามาเล่นแทนคนกลางจังหวะเสิร์ฟ */ this.sv = [R() < .62, (R() * 2 - 1) * .8]; } if (w.T === this.wait) out[this.sv[0] ? 'hard' : 'soft'] = true; if (w.T >= this.wait) out.x = this.sv[1]; }
       else Object.assign(out, this.go(p, Math.sign(-foe.x) * 1.35, s * 3.6)); return out;
     }
     if (w.phase !== 'rally') return out;

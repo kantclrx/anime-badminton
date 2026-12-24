@@ -1,0 +1,12 @@
+// ตั้งค่าขึ้นเว็บบน Cloudflare วิธีใช้อยู่ใน docs/web.md
+{
+  "name": "anime-badminton",
+  "main": "server/worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // ไฟล์ที่เสิร์ฟมีเฉพาะที่อนุญาตไว้ใน .assetsignore
+  "assets": { "directory": "./", "run_worker_first": ["/room", "/room/*"] },
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "GameRoom" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["GameRoom"] }]
+}
