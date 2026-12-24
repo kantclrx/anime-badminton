@@ -7,12 +7,13 @@ const { HW, HL } = COURT;
 // เลขที่ปรับความรู้สึกทั้งหมดอยู่ตรงนี้
 export const T = {
   run: 3.7, acc: 20, brake: 27, swingRun: .94, swingFar: .9, tired: .84,       // วิ่ง
-  reach: 1.05, high: 2.62, jump: 2.95, low: .14, heavy: .95, weak: .36,                           // เอื้อม (เมตร)
+  reach: 1.05, high: 2.62, jump: 2.95, low: .14, heavy: .70, weak: .36,                           // เอื้อม (เมตร)
   see: 14,                                                         // ท่าที่คู่แข่งเห็น ช้ากว่าใจเราเท่านี้ติ๊ก = ช่องให้หลอก
   charge: 30, late: 8,                                             // ง้างกี่ติ๊กจึงเต็มแรง, น้อยกว่านี้คือตีไม่ทัน
   stumble: 20, stumbleFake: 34, split: 28,                         // เสียหลัก, ก้าวแรกไวเมื่อยืนรอ
   rush: .045, fakeQ: .4, fakeP: .72,                              // กดกระชั้นหรือหลอก = ลูกแม่นน้อยลง เบาลง   หมดแรงแล้วฝืนหลอก = ลูกอ่อน
   feint: 28, smash: 4, regen: 3.6, tiredAt: 18,                      // แรง
+  smashRate: .8, smashSoft: .5, smashNear: .14,                                                   // ลูกตบบินช้ากว่าจริงเล็กน้อยให้มือถือรับทัน (1 = เท่าจริง)   ลูกอื่นทุกแบบใช้เวลาจริง
   help: 2.3,                                                       // กดแล้วเกมวิ่งเข้าหาลูกให้ เพราะจอยกลายเป็นการเล็ง   ไกลกว่านี้วิ่งได้ช้าลง
 };
 export const NAMES = { smash: 'smash', drive: 'drive', whip: 'fast lift', clear: 'clear', lift: 'lift', drop: 'drop', net: 'net shot', weak: 'weak shot', serveL: 'long serve', serveS: 'short serve' };
@@ -42,22 +43,22 @@ export function meet(p, sh, from = 5, run = T.run) {
   }
   return best || near;
 }
-// ยืนตรงไหนจึงตีจุดนั้นถนัด: ลูกอยู่ข้างไม้ (ขวามือ) และหน้าตัวนิดหนึ่ง
-export const stand = (p, q) => { const s = sideOf(p); return { x: q.x - s * .38, z: M.max(.55, M.abs(q.z) + .22) * s }; };
+// ยืนตรงไหนจึงตีจุดนั้นถนัด: ลูกเหนือหัวอยู่ชิดไหล่ขวา ลูกต่ำต้องห่างตัวพอให้แขนกับไม้เหยียดได้
+export const stand = (p, q) => { const s = sideOf(p), k = M.max(0, M.min(1, (1.85 - q.y) / .6)); return { x: q.x - s * (.36 + .22 * k), z: M.max(.55, M.abs(q.z) + .26 + .30 * k) * s }; };
 
 // ลูกแบบไหน จะไปลงตรงไหน   ใช้ทั้งตอนตีจริงและวงเล็งบนจอ จึงบอกตรงกันเสมอ
 export function plan(p, h, z, btn, ax, ay, power, q) {
   const s = sideOf(p), deep = M.max(0, -ay), short = M.max(0, ay), err = 1 - q, lazy = 1 - power; let kind, o, tz, ex = 0;
   if (btn === 'hard') {
-    if (h >= 1.85) { kind = 'smash'; tz = M.min(4.35, 1.9 + M.abs(z) * .85) + deep * 1.7 - short * .9; o = { clear: .10 + .08 * short - err * .22, rate: .5, time: 1.02 - .48 * power }; }
-    else if (h >= 1.05) { kind = 'drive'; tz = 4.9 + deep * 1.45 - short * 1.2; o = { clear: .2 - err * .3, rate: .7, time: 1.16 - .46 * power }; }
-    else { kind = 'whip'; tz = 5.6 + deep * .85 - short * .8 - lazy * 1.5; o = { angle: .62, rate: 1.25 + .2 * power }; }
-  } else if (ay < -.25) { kind = h >= 1.5 ? 'clear' : 'lift'; tz = 5.7 + (deep - .25) * 1.05 - lazy * 1.7; o = { angle: kind === 'clear' ? .72 : .94, rate: 1.45 }; }
-  else if (M.abs(z) > 2.3 && h > 1.2) { kind = 'drop'; tz = 1.95 - short * .8 + lazy * 1.6; o = { clear: .17 - short * .06 - err * .3 + lazy * .35, rate: 1 + .12 * power }; }
+    if (h >= 1.85) { kind = 'smash'; tz = M.min(4.35, 1.9 + M.abs(z) * .85) + deep * 1.7 - short * .9; o = { clear: .10 + .08 * short - err * .22 + lazy * T.smashSoft + T.smashNear * M.max(0, 5 - M.abs(z)), rate: T.smashRate }; }
+    else if (h >= 1.05) { kind = 'drive'; tz = 4.9 + deep * 1.45 - short * 1.2; o = { clear: .2 - err * .3 + lazy * .55, rate: 1 }; }
+    else { kind = 'whip'; tz = 5.6 + deep * .85 - short * .8 - lazy * 1.5; o = { angle: .50 + lazy * .15, rate: 1 }; }
+  } else if (ay < -.25) { kind = h >= 1.5 ? 'clear' : 'lift'; tz = 5.7 + (deep - .25) * 1.05 - lazy * 1.7; o = { angle: kind === 'clear' ? .46 : .80, rate: 1 }; }
+  else if (M.abs(z) > 2.3 && h > 1.2) { kind = 'drop'; tz = 1.95 - short * .8 + lazy * 1.6; o = { clear: .17 - short * .06 - err * .3 + lazy * .35, rate: 1 }; }
   else { kind = 'net'; tz = 1.1 - short * .55 + lazy * 1.7; o = { clear: .13 - short * .06 - err * .24 + lazy * .4, rate: 1 }; }
   // เล็งชิดเส้นตอนเสียหลักหรือเอื้อม = ลูกเลยเส้น   เล็งกลางไว้ก่อนก็ปลอดภัย
   ex = ax * (HW - .16) + ax * err * .75; if (kind !== 'drop' && kind !== 'net') tz += deep * err * 1.1;
-  if (q < T.weak) { kind = 'weak'; ex = ax * 1.1; tz = 3.3; o = { angle: .85, rate: 1.4 }; }
+  if (q < T.weak) { kind = 'weak'; ex = ax * 1.1; tz = 3.3; o = { angle: .85, rate: 1 }; }
   return { kind, o, x: s * ex, z: -s * tz };
 }
 export const riskOf = t => M.abs(t.x) > HW + .02 || M.abs(t.z) > HL + .02 || (t.o.clear !== undefined && t.o.clear < 0);
@@ -131,7 +132,7 @@ function serve(w, inp) {
   if (!p.sw && w.T > 24 && (n.hard || n.soft)) p.sw = { t: 0, btn: n.hard ? 'hard' : 'soft', slice: 0, log: [], seen: { btn: n.hard ? 'hard' : 'soft', x: 0, y: 0 }, m: null, serve: true };
   if (p.sw && p.sw.t >= 15) {
     const right = p.x * s > 0 ? 1 : -1, x = M.max(-2.4, M.min(-.15, -1.3 + n.x * right * 1.1)) * right * s, long = p.sw.btn === 'hard';
-    launch(w, i, long ? { kind: 'serveL', o: { angle: .95, rate: 1.4 }, x, z: -s * 6.15 } : { kind: 'serveS', o: { clear: .12, rate: 1 }, x, z: -s * 2.35 }, 0, { fake: '', seen: p.sw.seen, power: .5 }); p.sw = null; p.off = 9; w.phase = 'rally';
+    launch(w, i, long ? { kind: 'serveL', o: { angle: .80, rate: 1 }, x, z: -s * 6.15 } : { kind: 'serveS', o: { clear: .12, rate: 1 }, x, z: -s * 2.35 }, 0, { fake: '', seen: p.sw.seen, power: .5 }); p.sw = null; p.off = 9; w.phase = 'rally';
   }
 }
 function control(w, i, n) {

@@ -11,5 +11,5 @@ const T = {
   'กดช้าทุกลูก': c => { c.lead = 12; c.show = c.real; c.turn = 99; },
 };
 const mind = v => s => { const b = new Bot(0, 'hard', s), st = b.step.bind(b); b.step = w => { b.trust = v; return st(w); }; return b; };
-const all = { ...Object.fromEntries(Object.entries(T).map(([k, f]) => [k, as(f)])), 'ยืนรอตลอด': mind(0), 'เดาทุกลูก': mind(1) };
-const [, , k, n = 10] = process.argv; if (!k) console.log(Object.keys(all).join('\n')); else { console.log('== ' + k + ' พบบอตยาก'); show(duel(all[k], s => new Bot(1, 'hard', s), +n)); }
+export const all = { ...Object.fromEntries(Object.entries(T).map(([k, f]) => [k, as(f)])), 'ยืนรอตลอด': mind(0), 'เดาทุกลูก': mind(1) };
+const [, me, k, n = 10] = process.argv; if (!me.endsWith('cheese.mjs')) { } else if (!k) console.log(Object.keys(all).join('\n')); else { console.log('== ' + k + ' พบบอตยาก'); show(duel(all[k], s => new Bot(1, 'hard', s), +n)); }

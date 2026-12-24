@@ -18,7 +18,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 [hidden]{display:none!important}
 .big{font-weight:800;font-style:italic;line-height:1.1}
 /* คะแนน */
-#score{position:absolute;top:var(--t);left:50%;transform:translateX(-50%);display:flex;align-items:stretch;pointer-events:none;filter:drop-shadow(0 3px 0 rgba(10,12,40,.45))}
+#score{position:absolute;top:var(--t);left:calc(var(--l) + 6px);display:flex;align-items:stretch;pointer-events:none;filter:drop-shadow(0 3px 0 rgba(10,12,40,.45))}
 #score>div{display:flex;align-items:center;gap:10px;padding:3px 14px;transform:skewX(-12deg);background:var(--ink)}
 #score>div>*{transform:skewX(12deg)}
 #score .me{background:#1f6fe0}#score .foe{background:#d42a48}
@@ -28,7 +28,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 #score .foe.sv{flex-direction:row}
 .stam{position:absolute;top:calc(var(--t) + 47px);width:104px;height:7px;background:rgba(10,12,40,.6);transform:skewX(-12deg);pointer-events:none;overflow:hidden}
 .stam i{display:block;height:100%;background:#8df06a;transform-origin:0 0}.stam.low i{background:#ffb02e}
-#stMe{left:calc(50% - 112px)}#stFoe{left:calc(50% + 8px)}#stFoe i{transform-origin:100% 0}
+#stMe{left:calc(var(--l) + 8px)}#stFoe{left:calc(var(--l) + 120px)}#stFoe i{transform-origin:100% 0}
 .tool{position:absolute;top:var(--t);min-width:44px;height:44px;border-radius:10px;background:rgba(18,22,58,.72);font-weight:600;font-size:14px;padding:0 12px}
 #pause{right:var(--r)}
 /* ปุ่ม */
@@ -86,6 +86,7 @@ table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:ta
     <div id="why" hidden><b></b><span></span></div>
   </div>
   <div id="pops"></div>
+  <p id="load" role="status" style="position:absolute;inset:0;display:grid;place-items:center;margin:0;font-size:18px;color:#fff;background:#12163a">Loading players...</p>
   <section class="scr" id="menu" hidden><div class="in">
     <div><h1>Fake them out,<br><em>then hit the gap</em></h1>
       <ul class="rules">

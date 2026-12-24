@@ -4,12 +4,13 @@ import { pathOf } from './flight.js';
 import { Bot, Coach, LEVELS } from './bot.js';
 import { rest } from './assist.js';
 import { makeScene } from './scene.js';
-import { Fighter, LOOKS } from './rig.js';
+import { Fighter, LOOKS, loadBody } from './rig.js';
 import { Input } from './input.js';
 import { sfx, wake, sleep, setSound } from './sound.js';
 const $ = s => document.querySelector(s), canvas = $('#c'), sc = makeScene(canvas), input = new Input(document);
 // ทั้งสองคนยืนตรงสูงราว 1.8 เมตร เทียบกับเน็ต 1.55 เมตรและสนามขนาดจริง   ความชัดของคู่แข่งมาจากมุมกล้อง ไม่ใช่การขยายตัว
-const rigs = [new Fighter(sc.S, LOOKS.me, .95), new Fighter(sc.S, LOOKS.rival, .96)];
+try { await loadBody(); $('#load').remove(); } catch (e) { $('#load').textContent = 'Could not load the players. Check your connection and reload.'; throw e; }
+const rigs = [new Fighter(sc.S, LOOKS.me, 1), new Fighter(sc.S, LOOKS.rival, 1.01)];
 const save = { get(k, d) { try { return localStorage.getItem('bd1.' + k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('bd1.' + k, v); } catch { } } };
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 let mode = 'menu', w, bots, prev, level = save.get('lv', 'easy'), to = +save.get('to', 11), sound = save.get('snd', '1') === '1', acc = 0, last = 0, clock = 0, slow = 0, stat, shots, goal = 0, got = 0, seed = Date.now() % 1e6 | 0, whyT = 0, still = 0;
@@ -19,7 +20,7 @@ const side = (i, x) => { const v = i ? -x : x; return Math.abs(v) < .3 ? '' : v 
 const shown = (i, s) => (s.btn === 'hard' ? 'HARD' : s.y < -.25 ? 'SOFT deep' : 'SOFT') + side(i, s.x);
 const real = e => (NAMES[e.kind]) + side(e.i, e.ax ?? 0);
 function pop(txt, x, y, z, color, xl) { const [l, t] = sc.toScreen(x, y, z), d = document.createElement('div'); $('#pops').textContent = ''; d.className = 'pop' + (xl ? ' xl' : ''); d.textContent = txt; d.style.cssText = `left:${Math.max(16, Math.min(84, l))}%;top:${Math.max(17, Math.min(88, t))}%;color:${color}`; $('#pops').append(d); setTimeout(() => d.remove(), 960); }
-function why(title, text, color, sec = 1.9) { const e = $('#why'); e.hidden = false; e.style.setProperty('--c', color); e.children[0].textContent = title; e.children[1].textContent = text; e.children[1].hidden = !text; whyT = sec; }
+function why(title, text, color, sec = 1.9) { $('#pops').textContent = ''; const e = $('#why'); e.hidden = false; e.style.setProperty('--c', color); e.children[0].textContent = title; e.children[1].textContent = text; e.children[1].hidden = !text; whyT = sec; }
 
 /* ---------- เริ่มและจบ ---------- */
 const show = id => { for (const s of ['menu', 'stop', 'end']) $('#' + s).hidden = s !== id; $('#hud').hidden = mode === 'menu'; input.on = mode === 'play' || mode === 'practice'; };
@@ -79,7 +80,8 @@ function tick() { prev = snap(); const inp = w.p.map((p, i) => bots[i] ? bots[i]
 const memo = {}; let mine = NONE, ratio = 1;
 const mix = (a, b, k) => a + (b - a) * k;
 function draw(k, dt) {
-  const P = prev || snap(), live = mode !== 'menu'; for (let i = 0; i < 2; i++) { const p = w.p[i], left = p.sw?.m && w.sh ? p.sw.m.j - w.sh.n : 99; rigs[i].update({ ...p, x: mix(P.p[i].x, p.x, k), z: mix(P.p[i].z, p.z, k), left }, sideOf(p), dt, clock); }
+  const P = prev || snap(), live = mode !== 'menu', left_ = p => p.sw?.m && w.sh ? p.sw.m.j - w.sh.n + 1 - k : 99, ball = w.sh && w.phase !== 'over' ? w.sh : null;
+  for (let i = 0; i < 2; i++) { const p = w.p[i], foe = w.p[1 - i], serving = w.phase === 'serve' && p.team === w.server; if (w.phase === 'rally' && left_(foe) < 7 || w.phase === 'serve' && foe.sw?.t > 8) rigs[i].split(); rigs[i].update({ ...p, x: mix(P.p[i].x, p.x, k), z: mix(P.p[i].z, p.z, k), left: left_(p), ball, serving, hold: serving ? w.sh : null }, sideOf(p), dt, clock); }
   const sh = w.sh, a = P.sh && P.o === sh?.o ? P.sh : sh; sc.bird(sh && (w.phase !== 'serve' || w.T > 2) ? { x: mix(a.x, sh.x, k), y: mix(a.y, sh.y, k), z: mix(a.z, sh.z, k) } : null, sh, dt, w.phase === 'rally' || (w.phase === 'point' && sh?.y > .05));
   // วงบนพื้น
   const O = (o, x, z, op, color, s = 1) => { o.material.opacity = op; o.visible = op > .01; if (!o.visible) return; o.position.x = x; o.position.z = z; if (color) o.material.color.set(color); o.scale.setScalar(s); };

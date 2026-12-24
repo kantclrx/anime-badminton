@@ -1,10 +1,11 @@
 // บอต: เห็นเท่าที่คนเห็น (ท่าง้างที่ช้ากว่าใจจริง) รู้ช้ากว่าความจริงเท่าเวลาตอบสนอง และสั่งผ่านปุ่มเดียวกับคน จึงวิ่งหรือตีเกินกติกาไม่ได้
 import { T, meet, stand, sideOf, plan, riskOf, NONE } from './sim.js';
+// smash = ชอบตบมากหรือน้อยกว่าปกติ   lead = กดก่อนโดนลูกกี่ติ๊ก (น้อย = ลูกช้ากว่า)
 // react = เห็นลูกช้ากว่าจริงกี่ติ๊ก   eye = เห็นท่าง้างช้ากว่าจริงกี่ติ๊ก   trust = เชื่อท่าง้างแค่ไหน (ยิ่งเชื่อยิ่งหลอกง่าย)
 export const LEVELS = {
-  easy: { name: 'Easy', react: 28, eye: 9, trust: .7, fake: .14, aim: .54, noise: .28, lead: [10, 28], set: 4, back: .75, legs: .8 },
+  easy: { name: 'Easy', react: 30, eye: 9, trust: .7, smash: -2, fake: .14, aim: .54, noise: .28, lead: [8, 20], set: 4, back: .75, legs: .8 },
   novice: { name: 'Novice', react: 27, trust: .15, fake: 0, aim: .5, noise: .45, lead: [6, 20], set: 0, back: .7 }, // แทนคนเพิ่งจับเกม ไว้วัดว่าบอตง่ายง่ายจริงไหม
-  mid: { name: 'Medium', react: 19, eye: 12, trust: .6, fake: .32, aim: .72, noise: .15, lead: [13, 31], set: 8, back: .9, legs: .95 },
+  mid: { name: 'Medium', react: 24, eye: 12, trust: .6, smash: -1.5, fake: .32, aim: .72, noise: .15, lead: [11, 22], set: 8, back: .9, legs: .95 },
   hard: { name: 'Hard', react: 14, trust: .5, fake: .42, aim: .84, noise: .08, lead: [16, 34], set: 12, back: 1 },
 };
 const rng = a => () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -52,7 +53,7 @@ export class Bot {
     const R = this.r, L = this.L, s = sideOf(p), h = m.y, tired = p.st < 24, n = () => (R() * 2 - 1) * L.noise, opts = [], q = 1 - (w.sh.kind === 'smash' ? T.heavy * .75 : 0) - (m.ok ? 0 : .25) - (p.st < T.tiredAt ? .2 : 0);
     for (const btn of ['hard', 'soft']) for (const x of [-L.aim, 0, L.aim]) for (const y of [-.8, .6]) {
       const g = plan(p, h, m.z, btn, x, y, .8, q), fx = foe.x + foe.vx * .3, fz = foe.z + foe.vz * .3; let v = Math.hypot((g.x - fx) * 1.25, g.z - fz) + R() * 2.2;
-      if (riskOf(g)) v -= 4; if (g.kind === 'smash') v += 2.4 * p.st / 100 - .5 + (Math.abs(m.z) < 4 ? 1.8 : 0) - (tired ? 3 : 0); if (g.kind === 'whip') v -= .8; if (g.kind === 'drive') v += .3; if (!m.ok) v += g.kind === 'lift' || g.kind === 'clear' ? 1.5 : 0;
+      if (riskOf(g)) v -= 4; if (g.kind === 'smash') v += (L.smash || 0) + 2.4 * p.st / 100 - .5 + (Math.abs(m.z) < 4 ? 1.8 : 0) - (tired ? 3 : 0); if (g.kind === 'whip') v -= .8; if (g.kind === 'drive') v += .3; if (!m.ok) v += g.kind === 'lift' || g.kind === 'clear' ? 1.5 : 0;
       opts.push({ v, k: [btn, x, y] });
     }
     opts.sort((a, b) => b.v - a.v); const wob = k => [k[0], cl(k[1] + n(), -1, 1), cl(k[2] + n(), -1, 1)], real = wob(opts[0].k), lead = L.lead[0] + R() * (L.lead[1] - L.lead[0]) | 0;
