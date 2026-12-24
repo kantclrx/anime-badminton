@@ -40,6 +40,8 @@ export function makeScene(canvas) {
 
   // ลูกขนไก่: ใหญ่กว่าจริงให้เห็นบนมือถือ
   const bird = new T.Group(); { const g = new Mold().add(new T.SphereGeometry(1, 12, 9), '#ffffff', [0, .02, 0], [.034, .034, .034]).add(new T.CylinderGeometry(.036, .034, .018, 12), '#ff5a3c', [0, -.008, 0]).add(new T.CylinderGeometry(.036, .072, .10, 12, 1, true), '#ffffff', [0, -.065, 0]).done(); bird.add(new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }))); const ln = new T.Mesh(g, flat('#141433', { side: T.BackSide })); ln.scale.setScalar(1.22); ln.position.y = .008; bird.add(ln); } S.add(bird);
+  // ลูกเงาของ Twin Shot: หน้าตาเหมือนลูกจริงทุกอย่าง ยกเว้นไม่มีเงาบนพื้น
+  const twin = bird.clone(); twin.children.forEach(m => { m.material = m.material.clone(); m.material.transparent = true; }); twin.visible = false; S.add(twin);
   const halo = new T.Sprite(new T.SpriteMaterial({ map: softDot(), transparent: true, depthWrite: false, opacity: .5 })); halo.scale.setScalar(.62); S.add(halo);
   const shade = new T.Mesh(new T.CircleGeometry(.13, 18), flat('#081430', { transparent: true, opacity: .55, depthWrite: false })); shade.rotation.x = -Math.PI / 2; shade.position.y = .03; S.add(shade);
   // หางลูก
@@ -48,7 +50,7 @@ export function makeScene(canvas) {
   let hist = [], hot = new T.Color('#fff');
   const ringMat = c => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, depthWrite: false, side: T.DoubleSide });
   const ring = (r0, r1, c, y) => { const o = new T.Mesh(new T.RingGeometry(r0, r1, 40), ringMat(c)); o.rotation.x = -Math.PI / 2; o.position.y = y; S.add(o); return o; };
-  const land = ring(.24, .32, '#ffe14d', .035), land2 = ring(.93, 1, '#ffe14d', .034), aimR = ring(.26, .36, '#7dff9b', .036), aimDot = ring(0, .09, '#7dff9b', .036), foot = ring(.52, .60, '#ffffff', .033), foot2 = ring(.95, 1, '#ffffff', .034);
+  const land = ring(.24, .32, '#ffe14d', .035), land2 = ring(.93, 1, '#ffe14d', .034), landB = ring(.24, .32, '#ffe14d', .035), landB2 = ring(.93, 1, '#ffe14d', .034), glow = [0, 1].map(() => ring(.62, .78, '#ffffff', .032)), aimR = ring(.26, .36, '#7dff9b', .036), aimDot = ring(0, .09, '#7dff9b', .036), foot = ring(.52, .60, '#ffffff', .033), foot2 = ring(.95, 1, '#ffffff', .034);
 
   // ลูกศรหน้าเท้า: ทิศที่อีกฝ่ายเห็นว่ากำลังเล็ง (ตามหลังใจจริง)
   const arrows = [0, 1].map(() => { const h = new T.Shape([[-.13, 0], [-.13, .55], [-.34, .55], [0, 1.05], [.34, .55], [.13, .55], [.13, 0]].map(p => new T.Vector2(...p))), g = new T.ShapeGeometry(h); g.rotateX(-Math.PI / 2); const o = new T.Mesh(g, ringMat('#ffffff')); o.position.y = .037; o.visible = false; S.add(o); return o; });
@@ -57,9 +59,9 @@ export function makeScene(canvas) {
   const star = tex(128, 128, x => { x.translate(64, 64); x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 20; i++) { const r = i % 2 ? 20 : (i % 4 ? 44 : 62), a = i * Math.PI / 10; x.lineTo(Math.cos(a) * r, Math.sin(a) * r); } x.fill(); });
   const boom = new T.Sprite(new T.SpriteMaterial({ map: star, transparent: true, depthWrite: false, depthTest: false })); boom.visible = false; let bt = 9, bs = 1; S.add(boom);
 
-  let pr = 1; const v = new T.Vector3();
+  let pr = 1; const v = new T.Vector3(), close = new T.PerspectiveCamera(24, 2, .1, 20); close.tint = new T.Color();
   const api = {
-    R, S, cam, arrows, land, land2, aimR, aimDot, foot, foot2,
+    R, S, cam, arrows, land, land2, landB, landB2, glow, aimR, aimDot, foot, foot2,
     view: [{ fov: 12, pitch: .25 }, { fov: 20, pitch: .5 }], // [แนวนอน, แนวตั้ง]
     // กล้องอยู่นิ่ง: ถอยให้พอดีกับจอ เห็นทั้งคอร์ตเสมอ
     fit(w, h, ratio) {
@@ -69,20 +71,28 @@ export function makeScene(canvas) {
     },
     toGround(px, py) { const r = R.domElement.getBoundingClientRect(); v.set((px - r.left) / r.width * 2 - 1, 1 - (py - r.top) / r.height * 2, .5).unproject(cam).sub(cam.position); if (v.y > -1e-3) v.y = -1e-3; const k = -cam.position.y / v.y; return { x: cam.position.x + v.x * k, z: Math.max(-40, cam.position.z + v.z * k) }; },
     toScreen(x, y, z) { v.set(x, y, z).project(cam); return [(v.x + 1) / 2 * 100, (1 - v.y) / 2 * 100]; },
-    shot(kind, power, slice) { hot.set(slice ? '#b48bff' : kind === 'smash' ? '#ff7a3c' : kind === 'drive' || kind === 'whip' ? '#ffd23d' : '#dff6ff'); hist = []; },
+    shot(kind, power, slice, tint) { hot.set(tint || (slice ? '#b48bff' : kind === 'smash' ? '#ff7a3c' : kind === 'drive' || kind === 'whip' ? '#ffd23d' : '#dff6ff')); hist = []; },
+    ghost(p, vel, op) { twin.visible = !!p && op > .02; if (!twin.visible) return; twin.position.set(p.x, p.y, p.z); twin.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.copy(vel).normalize()); twin.scale.setScalar(1.75 * (p.z < 0 ? 1 + Math.min(1, -p.z / 6) * .3 : 1)); twin.children.forEach(m => { m.material.opacity = op; }); },
     hit(e) { const big = e.kind === 'smash' ? 1.7 : e.kind === 'drive' || e.kind === 'whip' ? 1.25 : .8; boom.position.set(e.x, e.h, e.z); boom.material.color.copy(hot); boom.material.rotation = e.x * 3 + e.h; bs = big; bt = 0; boom.visible = true; },
     dust(x, z, n = 4, color = '#ffe9cf') { for (let i = 0; i < n; i++) { const a = i / n * 6.28 + x, o = spark(x, .1, z, color, .45, .4); if (o) { o.vx = Math.cos(a) * 1.4; o.vz = Math.sin(a) * 1.4; o.vy = .5; } } },
     // ลูกบนจอ
-    bird(p, sh, dt, moving) {
+    bird(p, sh, dt, moving, lost) {
       bird.visible = halo.visible = shade.visible = !!p; if (!p) { trail.visible = false; hist = []; return; }
       bird.position.set(p.x, p.y, p.z); halo.position.copy(bird.position); shade.position.x = p.x; shade.position.z = p.z; shade.scale.setScalar(Math.max(.6, 1.5 - p.y * .16)); const far = p.z < 0 ? 1 + Math.min(1, -p.z / 6) * .3 : 1; bird.scale.setScalar(1.75 * far);
       if (moving) { v.set(sh.vx, sh.vy, sh.vz).normalize(); bird.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v); hist.unshift(bird.position.clone()); if (hist.length > N) hist.pop(); } else { bird.quaternion.identity(); bird.rotation.x = 2.7; hist = []; }
+      if (lost) { bird.visible = halo.visible = false; hist = []; } shade.material.opacity = lost ? .85 : .55; if (lost) shade.scale.setScalar(1.7); // Vanish: เหลือแต่เงาบนพื้น
       trail.visible = hist.length > 2; if (!trail.visible) return; const side = new T.Vector3(), dir = new T.Vector3(), eye = new T.Vector3();
       for (let i = 0; i < N; i++) { const a = hist[Math.min(i, hist.length - 1)], b = hist[Math.min(i + 1, hist.length - 1)]; dir.subVectors(a, b); if (dir.lengthSq() > 1e-7 || i === 0) { eye.subVectors(cam.position, a); side.crossVectors(dir, eye).normalize(); } const k = 1 - i / N, w = .085 * k * far; tp.set([a.x + side.x * w, a.y + side.y * w, a.z + side.z * w, a.x - side.x * w, a.y - side.y * w, a.z - side.z * w], i * 6); const al = k * .85; tc.set([hot.r, hot.g, hot.b, al, hot.r, hot.g, hot.b, al], i * 8); }
       tg.attributes.position.needsUpdate = tg.attributes.color.needsUpdate = true;
     },
     tick(dt) { for (const f of fx) { if (f.t >= f.life) { f.s.visible = false; continue; } f.t += dt; const k = f.t / f.life; f.s.position.x += f.vx * dt; f.s.position.y += f.vy * dt; f.s.position.z += f.vz * dt; f.s.scale.setScalar(f.size * (.5 + k)); f.s.material.opacity = (1 - k) * .7; } if (bt < .16) { bt += dt; const k = bt / .16; boom.scale.setScalar(bs * (.55 + k * .75)); boom.material.opacity = 1 - k * k; } else boom.visible = false; },
     draw() { R.render(S, cam); },
+    // ภาพตัดเข้าท่า: กล้องอีกตัวจ่อหน้าคนใช้ท่า วาดเฉพาะแถบกลางจอ   k = 0..1 เวลาที่ผ่านไป
+    cutIn(rig, face, color, k) {
+      const W = R.domElement.width / pr, H = R.domElement.height / pr, h = H * .46, y = H * .27, seen = [], bg = S.background; for (const o of S.children) if (o !== rig.root) { seen.push([o, o.visible]); o.visible = false; }
+      close.aspect = W / h; const d = (W < H ? 2.9 : 2.1) - k * .25; close.position.set(face.x - .55, face.y - .06, face.z - face.s * d); close.lookAt(face.x + (W < H ? 0 : .42), face.y - .02, face.z); close.updateProjectionMatrix(); S.background = close.tint.set(color).multiplyScalar(.42);
+      R.setScissorTest(true); R.setScissor(0, y, W, h); R.setViewport(0, y, W, h); R.render(S, close); R.setScissorTest(false); R.setViewport(0, 0, W, H); S.background = bg; for (const [o, was] of seen) o.visible = was;
+    },
   };
   return api;
 }

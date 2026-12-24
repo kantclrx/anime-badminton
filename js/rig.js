@@ -174,7 +174,7 @@ export class Fighter {
       this.limb2(qu, qf, from, to, L.th, L.sh, pole, this.inv[S].th, this.inv[S].sh); B.place(id[S + '_UpperLeg'], qu); B.place(id[S + '_LowerLeg'], qf); const air = f.f.g ? f.p : f.p + (f.y > .05 ? .35 * cl(f.y * 6, 0, 1) : 0); B.place(id[S + '_Foot'], turn(qs, yaw, tip + air, 0)); B.place(id[S + '_ToeBase'], turn(qs, yaw, tip * .25 + air, 0));
     }
     /* ผม: สปริงตามแรงเหวี่ยงของหัว */
-    const hd = p[id.C_Head], W = this.wind, hv = this.hp ? [(hd.x + s.x * side - this.hp[0]) / dt, (hd.z + s.z * side - this.hp[1]) / dt, (hd.y - this.hp[2]) / dt] : [0, 0, 0]; this.hp = [hd.x + s.x * side, hd.z + s.z * side, hd.y];
+    const hd = this.head = p[id.C_Head], W = this.wind, hv = this.hp ? [(hd.x + s.x * side - this.hp[0]) / dt, (hd.z + s.z * side - this.hp[1]) / dt, (hd.y - this.hp[2]) / dt] : [0, 0, 0]; this.hp = [hd.x + s.x * side, hd.z + s.z * side, hd.y];
     for (const [i, a] of [[0, cl(-hv[0] * .10, -.5, .5)], [1, cl(-hv[1] * .10 - Math.max(0, -hv[2]) * .06, -.5, .5)]]) { W[i + 2] += ((a - W[i]) * 210 - W[i + 2] * 13) * Math.min(dt, .03); W[i] = cl(W[i] + W[i + 2] * Math.min(dt, .03), -.7, .7); }
     for (const i of B.kids) { const deep = B.bones[B.bones[i].p].n.startsWith('hair') ? 1.2 : .45; B.place(i, qs.setFromEuler(eu.set(-W[1] * deep * .8, 0, W[0] * deep * .8)).multiply(q[id.C_Head])); }
     B.flush();

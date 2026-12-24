@@ -9,6 +9,14 @@ export const SKILLS = {
   vanish: { name: 'Vanish', kind: 'shot', ult: true, cost: 100, end: .54, color: '#ff7ad9', text: 'The shuttle disappears for half its flight. Best on slow shots.', beat: 'Its shadow stays on the floor.' },
   tempo: { name: 'False Tempo', kind: 'now', ult: true, cost: 100, shots: 3, color: '#ff8a3c', text: 'For your next 3 shots they see your swing twice as late.', beat: 'Do not trust the swing. Stay in the middle and react.' },
 };
+export const ICON = {
+  twin: '<circle cx="8" cy="14" r="3.4"/><path d="M10 11l5-7M5.6 11.4L4 4"/><circle cx="17.5" cy="15" r="2.6" stroke-dasharray="2 2"/>',
+  swerve: '<path d="M4 20c0-9 14-5 13-15M12.5 7.5L17 4l3 5"/>',
+  step: '<path d="M4 7l5 5-5 5M11 7l5 5-5 5"/>',
+  eye: '<path d="M2 12c4-7 16-7 20 0-4 7-16 7-20 0z"/><circle cx="12" cy="12" r="3"/>',
+  vanish: '<circle cx="12" cy="8" r="4" stroke-dasharray="2.4 2.4"/><path d="M6 19c3 2 9 2 12 0-3-2-9-2-12 0z" fill="currentColor"/>',
+  tempo: '<circle cx="12" cy="13" r="8"/><path d="M12 8v5l4 2M9 2h6"/>',
+};
 export const BASIC = Object.keys(SKILLS).filter(k => !SKILLS[k].ult), ULTS = Object.keys(SKILLS).filter(k => SKILLS[k].ult);
 export const MINE = ['twin', 'step', 'tempo'], RIVAL = ['swerve', 'eye', 'vanish'];
 export const CUT = [90, 30]; // ภาพตัดเข้าท่า: ครั้งแรกของแมตช์ 1.5 วินาที ครั้งต่อไป 0.5

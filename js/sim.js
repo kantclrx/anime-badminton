@@ -119,12 +119,13 @@ function use(w, i, slot) {
   pay(p, id); if (S.ult) cutIn(w, i, id); else w.ev.push({ k: 'skill', i, id, x: p.x, z: p.z });
 }
 // ตอนนี้คนรับยังไม่รู้ความจริงของลูกนี้
-const LEFT = 44; // ความจริงต้องเปิดเผยก่อนลูกถึงพื้นอย่างน้อยเท่านี้ติ๊ก ลูกเร็วจึงซ่อนได้แค่แวบเดียว ใช้กับลูกช้าคุ้มกว่า
+const HANG = .76; // ลูกสกิลบินช้ากว่าปกติ ให้ตาเห็นลูกเล่นและยังรับทัน
+const LEFT = 33; // ความจริงต้องเปิดเผยก่อนลูกถึงพื้นอย่างน้อยเท่านี้ติ๊ก ลูกเร็วจึงซ่อนได้แค่แวบเดียว ใช้กับลูกช้าคุ้มกว่า
 export const hidden = (sh, p) => !!sh?.skill && sh.n < sh.end && p?.eye !== 2;
 function launch(w, i, a, slice, more) {
   const p = w.p[i], s = sideOf(p), from = { x: w.sh.x, y: w.sh.y, z: w.sh.z }, c = slice ? s * slice * 2.6 : 0;
-  let o = aim(from, { x: a.x, z: a.z }, { ...a.o, c }), lie = null; const id = more.skill || '', far = a.x < 0 ? 1 : -1;
-  if (id === 'twin') lie = aim(from, { x: M.abs(a.x) > .7 ? -a.x : far * 1.9, z: a.z }, { ...a.o, c });
+  const id = more.skill || '', far = a.x < 0 ? 1 : -1, how = { ...a.o, c, rate: a.o.rate * (id ? HANG : 1) }; let o = aim(from, { x: a.x, z: a.z }, how), lie = null;
+  if (id === 'twin') lie = aim(from, { x: M.abs(a.x) > .7 ? -a.x : far * 1.9, z: a.z }, how);
   if (id === 'swerve') { o = curve(o, a, -far * 2.6); lie = { ...o, c: 0 }; }
   w.sh = { ...o, o, n: 0, by: i, kind: a.kind, power: more.power, over: null, skill: id, lie, end: id ? M.floor(M.min(pathOf(o).length * SKILLS[id].end, M.max(8, pathOf(o).length - LEFT))) : 0 }; if (id && !SKILLS[id].ult) w.ev.push({ k: 'skill', i, id, x: from.x, z: from.z });
   w.last = p.team; w.hits++; w.ev.push({ k: 'hit', i, kind: a.kind, slice, h: from.y, x: from.x, z: from.z, ...more });

@@ -53,9 +53,18 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 #why{position:absolute;left:50%;bottom:var(--b);transform:translateX(-50%);width:max-content;max-width:min(46vw,460px);text-align:center;background:rgba(18,22,58,.9);border-left:6px solid var(--c,#fff);padding:8px 18px;pointer-events:none}
 #why b{display:block;font-size:22px;font-weight:800;font-style:italic;color:var(--c)}#why span{font-size:16px}
 #net{position:absolute;left:var(--l);top:calc(var(--t) + 58px);max-width:min(32vw,300px);background:rgba(18,22,58,.86);border-radius:8px;padding:4px 10px;font-size:13px;pointer-events:none}#net.big{font-size:15px;font-weight:600;border-left:6px solid var(--sun)}
+#skills{pointer-events:none}.sk{pointer-events:auto;position:absolute;width:62px;height:62px;border-radius:50%;border:3px solid rgba(255,255,255,.4);background:conic-gradient(var(--c) calc(var(--k,0)*1%),rgba(18,22,58,.82) 0);display:grid;place-items:center;touch-action:none;color:#fff;opacity:.8}
+.sk::before{content:"";position:absolute;inset:5px;border-radius:50%;background:rgba(18,22,58,.86)}.sk svg,.sk kbd{position:relative}.sk svg{width:28px;height:28px}.sk kbd{display:none;position:absolute;right:-5px;bottom:-5px;font:700 13px Kanit,sans-serif;background:#fff;color:var(--ink);border-radius:5px;padding:0 6px}.keysmode .sk kbd{display:block}
+.sk.rdy{opacity:1;border-color:#fff}.sk.rdy::before{background:var(--c);opacity:.55}.sk.on{box-shadow:0 0 0 5px var(--c)}.sk.on::before{background:#fff;opacity:1}.sk.on svg{color:var(--ink)}
+.sk[data-use="1"]{right:calc(var(--r) + 122px);bottom:calc(var(--b) + 106px)}.sk[data-use="2"]{right:calc(var(--r) + 212px);bottom:calc(var(--b) + 34px)}.sk.ult{right:calc(var(--r) + 18px);bottom:calc(var(--b) + 178px);width:70px;height:70px}
+.keysmode .sk[data-use="1"]{right:calc(var(--r) + 160px);bottom:var(--b)}.keysmode .sk[data-use="2"]{right:calc(var(--r) + 84px);bottom:var(--b)}.keysmode .sk.ult{right:var(--r);bottom:var(--b)}
+#cut{position:absolute;inset:27% 0;pointer-events:none;overflow:hidden;border-block:7px solid var(--c);display:grid;align-content:center;padding:0 7%}#cut b{position:relative;font-size:clamp(34px,13vh,70px);font-weight:800;font-style:italic;line-height:1.1;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill}#cut span{position:relative;font-size:18px;font-weight:600;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill}#cut.foe{text-align:right}
+#hud:has(~#cut:not([hidden])) :is(#keys,#turn,#goal){visibility:hidden}#cut i{position:absolute;inset:0;background:repeating-linear-gradient(92deg,transparent 0 5%,rgba(255,255,255,.16) 5.2% 5.6%,transparent 6% 11%);animation:rush .3s linear infinite}@keyframes rush{to{background-position:-22vw 0}}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.cards.two{grid-template-columns:repeat(2,minmax(0,1fr))}.card{min-height:62px;border-radius:8px;background:rgba(255,255,255,.1);border:3px solid transparent;display:grid;place-items:center;align-content:center;gap:2px;font-size:14px;font-weight:600;line-height:1.15;padding:4px;text-align:center}.card svg{width:24px;height:24px;color:var(--c)}.card[aria-pressed=true]{border-color:var(--c);background:rgba(255,255,255,.22)}.cards.two .card{grid-auto-flow:column;min-height:46px;gap:8px}.lbl{font-size:14px}
+#kitInfo b{font-size:22px;font-style:italic;font-weight:800}#kitInfo{margin-top:8px;min-height:116px}#kitInfo p{font-size:15px;margin-top:3px}#kitInfo p+p{color:var(--sun)}#kitFoe{font-size:14px;margin-top:8px}
 #roomMsg{font-size:19px;margin-top:10px;font-weight:600;color:var(--sun)}#roomTip{font-size:15px;margin-top:8px}
 #goal{position:absolute;left:var(--l);top:var(--t);max-width:min(40vw,330px);background:rgba(18,22,58,.86);padding:8px 14px;pointer-events:none;border-left:6px solid var(--sun)}
-#goal b{display:block;font-size:17px;font-weight:600}#goal span{font-size:14px}
+#goal.vs{top:calc(var(--t) + 62px)}#goal b{display:block;font-size:17px;font-weight:600}#goal span{font-size:14px}
 /* หน้าจอ */
 .scr{position:absolute;inset:0;overflow:auto;background:linear-gradient(100deg,rgba(18,22,58,.96) 0 46%,rgba(18,22,58,.62) 100%);padding:calc(var(--t) + 10px) calc(var(--r) + 8px) calc(var(--b) + 6px) calc(var(--l) + 10px);display:grid;align-items:center}
 .in{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px 40px;max-width:940px;width:100%;margin:auto;align-items:center}
@@ -70,9 +79,9 @@ h1 em{color:var(--sun)}
 .row{display:flex;gap:9px;flex-wrap:wrap;align-items:center;font-size:14px}.row .chip{min-height:44px;min-width:44px;padding:0 14px;border-radius:8px;background:rgba(255,255,255,.12);font-weight:600}.chip[aria-pressed=true]{background:#fff;color:var(--ink)}
 table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}td{padding:4px 0;border-bottom:1px solid rgba(255,255,255,.16)}td:last-child{text-align:right;font-weight:600}
 #turn{display:none}
-@media (orientation:portrait){#net{max-width:80vw}.in{grid-template-columns:1fr}#turn{display:block;position:absolute;left:50%;bottom:calc(var(--b) + 190px);transform:translateX(-50%);background:rgba(18,22,58,.8);padding:5px 14px;font-size:14px;pointer-events:none;white-space:nowrap}#goal{top:calc(var(--t) + 62px);max-width:80vw}#why{bottom:calc(var(--b) + 225px);max-width:88vw}.keysmode #turn{display:none}}
-@media (max-height:360px){h1{font-size:25px}.row .chip{padding:0 10px}.row{gap:6px}.rules{font-size:14px;gap:5px}.btn{min-height:44px;padding-block:5px}.btn.p{min-height:48px}.go{gap:5px}}
-@media (prefers-reduced-motion:reduce){.pop{animation:fade .95s both}@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}}
+@media (orientation:portrait){#game:not(.pc) .sk{bottom:calc(var(--b) + 182px)!important}#game:not(.pc) .sk[data-use="1"]{right:calc(var(--r) + 156px)}#game:not(.pc) .sk[data-use="2"]{right:calc(var(--r) + 84px)}#game:not(.pc) .sk.ult{right:var(--r)}#skills:not([hidden])~#turn{bottom:calc(var(--b) + 268px)}#cut{align-content:end;padding-bottom:14px}#cut b{font-size:44px}#net{max-width:80vw}.in{grid-template-columns:1fr}#turn{display:block;position:absolute;left:50%;bottom:calc(var(--b) + 190px);transform:translateX(-50%);background:rgba(18,22,58,.8);padding:5px 14px;font-size:14px;pointer-events:none;white-space:nowrap}#goal{top:calc(var(--t) + 62px);max-width:80vw}#why{bottom:calc(var(--b) + 225px);max-width:88vw}.keysmode #turn{display:none}}
+@media (max-height:360px){.card{min-height:50px}.cards.two .card{min-height:40px}#kit .go{gap:4px}h1{font-size:25px}.row .chip{padding:0 10px}.row{gap:6px}.rules{font-size:14px;gap:5px}.btn{min-height:44px;padding-block:5px}.btn.p{min-height:48px}.go{gap:5px}}
+@media (prefers-reduced-motion:reduce){#cut i{animation:none}.pop{animation:fade .95s both}@keyframes fade{0%,80%{opacity:1}100%{opacity:0}}}
 </style>
 </head>
 <body>
@@ -85,6 +94,7 @@ table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:ta
     <div id="pad"><div id="stick"><div id="nub"></div></div></div>
     <button class="act" id="hard"><b>HARD</b><small>smash, drive</small></button>
     <button class="act" id="soft"><b>SOFT</b><small>drop, clear</small></button>
+    <div id="skills" hidden><button class="sk" data-use="1"></button><button class="sk" data-use="2"></button><button class="sk ult" data-use="3"></button></div>
     <div id="keys" hidden><b>Mouse:</b> WASD run, point at a spot, left click HARD, right click SOFT<br><b>Keys only:</b> J HARD, K SOFT, WASD aims, Shift = near the line</div>
     <div id="turn">Turn your phone sideways for easier controls</div>
     <button class="tool" id="full" aria-label="Full screen" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button>
@@ -92,6 +102,7 @@ table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:ta
     <div id="net" role="status" hidden></div>
     <div id="why" hidden><b></b><span></span></div>
   </div>
+  <div id="cut" hidden><i></i><b></b><span></span></div>
   <div id="pops"></div>
   <p id="note" role="status" hidden>Full screen is not available in this browser.</p>
   <p id="load" role="status" style="position:absolute;inset:0;display:grid;place-items:center;margin:0;font-size:18px;color:#fff;background:#12163a">Loading players...</p>
@@ -108,7 +119,7 @@ table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:ta
       <button class="btn p" id="goPractice">Practice first <small>about 2 min</small></button>
       <button class="btn" id="goFriend" hidden>Play a friend <small>send a link</small></button>
       <div class="bots"><button class="btn" data-lv="easy">Easy bot <small>falls for feints</small></button><button class="btn" data-lv="mid">Medium bot <small>starts to fool you</small></button><button class="btn" data-lv="hard">Hard bot <small>learns your habits</small></button></div>
-      <div class="row"><span>Play to</span><button class="chip" data-to="5">5 pts</button><button class="chip" data-to="11">11 pts</button><button class="chip" id="snd">Sound: on</button><button class="chip" id="full2">Full screen</button></div>
+      <div class="row"><span>Play to</span><button class="chip" data-to="5">5 pts</button><button class="chip" data-to="11">11 pts</button><button class="chip" id="snd">Sound: on</button><button class="chip" id="full2">Full screen</button><button class="chip" id="goKit">Skills: off</button></div>
     </div></div></section>
   <section class="scr" id="room" hidden><div class="in">
     <div><h2>Play a friend</h2><p id="roomMsg" role="status"></p><p id="roomTip"></p></div>
@@ -119,6 +130,9 @@ table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:ta
       <div class="row" id="roomTo"><span>Play to</span><button class="chip" data-to="5">5 pts</button><button class="chip" data-to="11">11 pts</button></div>
       <button class="btn" id="roomBack">Back to menu</button>
     </div></div></section>
+  <section class="scr" id="kit" hidden><div class="in">
+    <div><h2>Skills <small style="font-size:16px;font-style:normal;color:var(--sun)">test version</small></h2><div id="kitInfo" role="status"><b></b><p></p><p></p></div><p id="kitFoe"></p></div>
+    <div class="go"><button class="btn p" id="kitOn">Skills: off</button><div class="lbl">Pick 2 skills</div><div class="cards" id="basic"></div><div class="lbl">Pick 1 ultimate</div><div class="cards two" id="ults"></div><button class="btn" id="kitBack">Done</button></div></div></section>
   <section class="scr" id="stop" hidden><div class="in"><h2 id="stopT">Paused</h2><div class="go"><button class="btn p" id="resume">Resume</button><button class="btn" id="snd2">Sound: on</button><button class="btn" id="quit">Back to menu</button></div></div></section>
   <section class="scr" id="end" hidden><div class="in"><div><h2 id="endT"></h2><table id="endS"></table></div><div class="go"><button class="btn p" id="again">One more</button><button class="btn" id="home">Change level</button><button class="btn" id="copy">Copy result for Claude</button><p id="copyMsg" role="status" style="font-size:14px"></p></div></div></section>
 </div>

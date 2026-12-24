@@ -20,7 +20,7 @@ export class Online {
   get url() { return `${location.origin}${location.pathname}?openExternalBrowser=1#r=${this.name}`; }
   async copy() { try { await navigator.clipboard.writeText(this.url); this.said = 'Link copied. Paste it to your friend.'; } catch { this.said = this.url; } this.paint(); }
   fail(code) { this.error = WHY[code] || WHY.down; this.room = null; if (this.mode() === 'play') { this.show('room'); } this.paint(); }
-  fresh(me) { const d = new Duel({ me, to: this.to }); d.onstart = f => { this.met = true; if (f || this.mode() !== 'play') this.begin(d); }; d.link(!!this.up || !this.room); return d; }
+  fresh(me) { const d = new Duel({ me, to: this.to, kit: me || this.skills() ? this.kit() : null }); d.onstart = f => { this.met = true; if (f || this.mode() !== 'play') this.begin(d); }; d.link(!!this.up || !this.room); return d; }
   setTo(n) { this.to = n; if (this.duel && !this.duel.me) this.duel.to = n; }
   ready() { this.duel?.ready(); this.paint(); }
   leave() { this.live = false; clearInterval(this.timer); this.room?.leave(); this.room = null; history.replaceState(null, '', location.pathname + location.search); }
@@ -50,6 +50,6 @@ export class Online {
     if (mode === 'end' && d) { const off = d.go || !here; $('#again').disabled = off; set($('#again'), !here ? 'Your friend is not here' : d.go ? 'Waiting for your friend...' : d.theyGo ? 'One more (they are ready)' : 'One more'); }
     const host = this.seat === 0; $('#share').hidden = !!here || !!this.error || !host; $('#copyLink').hidden = !!here || !!this.error || !host; $('#roomTo').hidden = !host || !!this.error; $('#ready').hidden = !here || !!this.error || st === 'held'; $('#ready').disabled = !!d?.go; set($('#ready'), d?.go ? 'Waiting for your friend...' : 'Ready');
     set($('#roomMsg'), this.error || (this.other ? 'You two have different versions. Both of you should reload the page.' : this.full ? 'This room is full.' : !this.room || !d ? 'Connecting...' : st === 'held' ? 'Match found. You get back in after this point.' : here ? (d.go ? 'You are ready.' : d.theyGo ? 'Your friend is ready!' : 'Your friend is here!') : this.said || (host ? 'Send the link, then wait here.' : 'Waiting for your friend...')));
-    set($('#roomTip'), this.error || this.full ? '' : here ? `First to ${d.to}. Press Ready to start.` : host ? 'No sign-up. They open the link and you both press Ready.' : 'Keep this page open.');
+    set($('#roomTip'), this.error || this.full ? '' : here ? `First to ${d.to}. Skills are ${(host ? d.kit : d.last?.sk) ? 'on' : 'off'}. Press Ready to start.` : host ? 'No sign-up. They open the link and you both press Ready.' : 'Keep this page open.');
   }
 }

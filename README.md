@@ -7,3 +7,4 @@
 - ความเร็วลูก: ทุกแบบใช้เวลาจริง ยกเว้นลูกตบที่เล่นที่ 80% (`T.smashRate`)   วัดด้วย `node tools/speeds.mjs`
 - เล่นกับเพื่อน: `js/net.js` rollback และการหลุด/กลับมา (ไม่รู้จักเว็บ ทดสอบใน node ได้)   `js/online.js` ห้องและหน้ารอ   `js/webroom.js` ท่อส่ง   `server/` ตัวส่งต่อ (Cloudflare และ node)   ขึ้นเว็บ: `docs/web.md`
 - วัด: `node tools/lag.mjs` ผลของเน็ตช้า   `node tools/fair.mjs mouse stick 80` คอมเทียบมือถือ
+- สกิล (ตัวทดลองขั้นที่ 3 ปิดเป็นค่าเริ่มต้น): ข้อมูลอยู่ใน `js/skills.js` ผลอยู่ใน `js/sim.js` เหตุผลและตัวเลขอยู่ใน `docs/skills.md`   วัดสมดุล: `node tools/kits.mjs 700`
