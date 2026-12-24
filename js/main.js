@@ -81,7 +81,7 @@ const memo = {}; let mine = NONE, ratio = 1;
 const mix = (a, b, k) => a + (b - a) * k;
 function draw(k, dt) {
   const P = prev || snap(), live = mode !== 'menu', left_ = p => p.sw?.m && w.sh ? p.sw.m.j - w.sh.n + 1 - k : 99, ball = w.sh && w.phase !== 'over' ? w.sh : null;
-  for (let i = 0; i < 2; i++) { const p = w.p[i], foe = w.p[1 - i], serving = w.phase === 'serve' && p.team === w.server; if (w.phase === 'rally' && left_(foe) < 7 || w.phase === 'serve' && foe.sw?.t > 8) rigs[i].split(); rigs[i].update({ ...p, x: mix(P.p[i].x, p.x, k), z: mix(P.p[i].z, p.z, k), left: left_(p), ball, serving, hold: serving ? w.sh : null }, sideOf(p), dt, clock); }
+  for (let i = 0; i < 2; i++) { const p = w.p[i], foe = w.p[1 - i], serving = w.phase === 'serve' && p.team === w.server; if (w.phase === 'rally' && left_(foe) < 7 || w.phase === 'serve' && foe.sw?.t > 8) rigs[i].split(); rigs[i].update({ ...p, x: mix(P.p[i].x, p.x, k), z: mix(P.p[i].z, p.z, k), left: left_(p), coming: w.phase === 'rally' && w.last !== p.team, ball, serving, hold: serving ? w.sh : null }, sideOf(p), dt, clock); }
   const sh = w.sh, a = P.sh && P.o === sh?.o ? P.sh : sh; sc.bird(sh && (w.phase !== 'serve' || w.T > 2) ? { x: mix(a.x, sh.x, k), y: mix(a.y, sh.y, k), z: mix(a.z, sh.z, k) } : null, sh, dt, w.phase === 'rally' || (w.phase === 'point' && sh?.y > .05));
   // วงบนพื้น
   const O = (o, x, z, op, color, s = 1) => { o.material.opacity = op; o.visible = op > .01; if (!o.visible) return; o.position.x = x; o.position.z = z; if (color) o.material.color.set(color); o.scale.setScalar(s); };
