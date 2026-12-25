@@ -28,20 +28,21 @@ function why(title, text, color, sec = 1.9) { $('#pops').textContent = ''; const
 
 /* ---------- เริ่มและจบ ---------- */
 const show = id => { for (const s of ['menu', 'room', 'kit', 'stop', 'end']) $('#' + s).hidden = s !== id; $('#hud').hidden = mode === 'menu'; input.on = mode === 'play' || mode === 'practice'; };
+let drill = false; // ด่านฝึกสกิล
 let net = null; // การเล่นกับเพื่อน   null = เล่นในเครื่องนี้
 function begin(m, duel) {
   if (net && !duel) { net.leave(); net = null; } $('#net').hidden = true;
-  mode = m; w = duel ? duel.view() : newWorld({ to: m === 'menu' ? 99 : to, server: 0, practice: m === 'practice', kits: skills && m === 'play' ? [kit, RIVAL] : null }); seed = (seed * 48271 + 11) % 2147483647;
+  mode = m; w = duel ? duel.view() : newWorld({ to: m === 'menu' ? 99 : to, server: 0, practice: m === 'practice', kits: m === 'practice' && drill ? [kit, ['twin', 'swerve', 'vanish']] : skills && m === 'play' ? [kit, RIVAL] : null }); seed = (seed * 48271 + 11) % 2147483647;
   bots = duel ? [null, null] : m === 'menu' ? [new Bot(0, 'hard', seed), new Bot(1, 'hard', seed + 1)] : [null, m === 'practice' ? new Coach(1, seed) : new Bot(1, level, seed)];
   if (m !== 'menu' && new URLSearchParams(location.search).has('auto')) bots[0] = new Bot(0, 'mid', seed + 7);
   stat = { fake: 0, fakeWin: 0, fooled: 0, read: 0, long: 0, smash: 0, mine: 0, t: 0, frames: 0, slowF: 0, worst: 0, start: performance.now() }; shots = []; prev = null; acc = 0; slow = 0; whyT = 0; $('#why').hidden = true; $('#pops').textContent = ''; for (const r of rigs) { r.mood = ''; r.hit = null; } input.clear();
-  $('#goal').hidden = m !== 'practice'; $('#goal').classList.toggle('vs', m === 'play'); $('#score').hidden = $('#stFoe').hidden = m === 'practice'; $('#foeName').textContent = duel ? 'FRIEND' : (LEVELS[level]?.name || '') + ' bot'; goal = got = 0; if (m === 'practice') goalText(); cut = null; $('#cut').hidden = true; hudKeys(); show(m === 'menu' ? 'menu' : ''); hud(); dress();
+  $('#goal').hidden = m !== 'practice'; $('#goal').classList.toggle('vs', m === 'play'); $('#score').hidden = $('#stFoe').hidden = m === 'practice'; $('#foeName').textContent = duel ? 'FRIEND' : (LEVELS[level]?.name || '') + ' bot'; goal = got = 0; if (m === 'practice') { goals = drill ? drills() : GOALS; goalText(); } cut = null; $('#cut').hidden = true; hudKeys(); show(m === 'menu' ? 'menu' : ''); hud(); dress();
   if (m === 'play') pop(`First to ${w.to}`, 0, 2.4, 0, '#ffcf3d', true);
 }
 const svg = id => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[id]}</svg>`;
 // ปุ่มสกิลของเรา และบอกก่อนแข่งว่าเขาพกอะไร
 function dress() {
-  const k = w.p[0].kit; $('#skills').hidden = !k; if (!k) return; document.querySelectorAll('.sk').forEach((b, i) => { b.innerHTML = svg(k[i]) + `<kbd>${'QER'[i]}</kbd>`; b.style.setProperty('--c', SKILLS[k[i]].color); b.setAttribute('aria-label', SKILLS[k[i]].name); });
+  const k = w.p[0].kit; $('#skills').hidden = !k; if (!k) return; document.querySelectorAll('.sk').forEach((b, i) => { b.innerHTML = svg(k[i]) + `<kbd>${'QER'[i]}</kbd>`; b.style.setProperty('--c', SKILLS[k[i]].color); b.setAttribute('aria-label', SKILLS[k[i]].name); }); glow();
   const g = $('#goal'), f = w.p[1].kit; if (f && mode === 'play') { g.hidden = false; g.children[0].textContent = 'They carry'; g.children[1].textContent = f.map(id => SKILLS[id].name).join(', '); }
 }
 function gauges() { const p = w.p[0]; if (!p.kit) return; document.querySelectorAll('.sk').forEach((b, i) => { const S = SKILLS[p.kit[i]], v = Math.min(100, (S.ult ? p.ug : p.en) / S.cost * 100); b.style.setProperty('--k', v.toFixed(0)); b.classList.toggle('rdy', ready(p, i + 1)); b.classList.toggle('used', !S.ult && !!p.did); b.classList.toggle('on', p.arm === i + 1 || (p.kit[i] === 'eye' && p.eye > 0) || (p.kit[i] === 'tempo' && p.tempo > 0)); }); }
@@ -52,7 +53,15 @@ const GOALS = [
   ['Drop shot', 'Press SOFT and aim left or right. Do not push up.', 2, e => e.k === 'hit' && e.i === 0 && (e.kind === 'drop' || e.kind === 'net')],
   ['Fool the coach', 'Press HARD and hold left. When the ring at your feet turns yellow, flick right.', 2, e => e.k === 'trip' && e.i === 1 && e.fake],
 ];
-function goalText() { const g = GOALS[goal], e = $('#goal'); e.children[0].textContent = `${goal + 1}/${GOALS.length} ${g[0]} (${got}/${g[2]})`; e.children[1].textContent = g[1]; }
+// ด่านฝึกสกิล: ใช้ของตัวเองให้เป็นก่อน แล้วหัดรับลูกหลอกทุกแบบ   พลังเต็มตลอด
+const by = id => e => e.k === 'hit' && e.i === 0 && e.skill === id, back = id => e => e.k === 'hit' && e.i === 0 && last_[1]?.skill === id;
+const USE = {
+  twin: ['Press the glowing button while you swing: a fake shuttle flies the other way.', 2, by('twin')], swerve: ['Press the glowing button while you swing: the shuttle bends to your aim.', 2, by('swerve')], vanish: ['Press the glowing button while you swing: they lose sight of it.', 1, by('vanish')],
+  step: ['The coach tries to fool you. Press the glowing button when you go the wrong way, or to push off early.', 2, e => e.k === 'skill' && e.id === 'step'], eye: ['Press the glowing button before they hit. A gold ring shows where it lands.', 2, e => e.k === 'skill' && e.i === 0 && e.id === 'eye'], tempo: ['Press the glowing button in a rally. Then feint: they see it late.', 1, e => e.k === 'ult' && e.i === 0 && e.id === 'tempo'] };
+const BACK = { twin: 'Two shuttles come. Look at the floor: only the real one has a shadow.', swerve: 'It bends in the air. Wait, then run.', vanish: 'It disappears. Follow its shadow on the floor.' };
+const drills = () => [...kit.map(id => [`Use ${SKILLS[id].name}`, USE[id][0], USE[id][1], USE[id][2], id]), ...Object.keys(BACK).map(id => [`Return ${SKILLS[id].name}`, BACK[id], 2, back(id), null, id])];
+let goals = GOALS; const glow = () => document.querySelectorAll('.sk').forEach((b, i) => b.classList.toggle('want', mode === 'practice' && drill && kit[i] === goals[goal][4]));
+function goalText() { const g = goals[goal]; if (drill) { bots[1].want = g[5] || ''; bots[1].trick = g[4] === 'step'; glow(); } const e = $('#goal'); e.children[0].textContent = `${goal + 1}/${goals.length} ${g[0]} (${got}/${g[2]})`; e.children[1].textContent = g[1]; }
 function finish(team) {
   const me = team === 0, m = (performance.now() - stat.start) / 60000; mode = 'end'; rigs[0].mood = me ? 'win' : 'lose'; rigs[1].mood = me ? 'lose' : 'win'; sfx.over(me);
   const fps = stat.frames / (stat.t || 1), rows = [['Feints that worked', `${stat.fakeWin} of ${stat.fake}`], ['Times fooled', `${stat.fooled}`], ['Feints you read', `${stat.read}`], ['Longest rally', `${stat.long} shots`], ['Points from smashes', `${stat.smash}`], ['Time', `${m.toFixed(1)} min`], ['Frame rate', `${fps.toFixed(0)} fps`]];
@@ -85,7 +94,7 @@ function events() {
       why(mode === 'practice' ? (me ? 'It landed!' : 'Try again') : t, d, me ? '#ffcf3d' : '#ff8a9a', 1.7); sfx.point(me); hud();
     }
     if (e.k === 'over' && live) finish(e.team);
-    if (mode === 'practice' && GOALS[goal][3](e)) { if (++got >= GOALS[goal][2]) { got = 0; pop('Nice!', w.p[0].x, 2.6, w.p[0].z, '#8df06a', true); sfx.read(); if (++goal >= GOALS.length) { goal = GOALS.length - 1; save.set('done', '1'); level = 'easy'; mode = 'pass'; setTimeout(() => { begin('play'); }, 1500); return; } } goalText(); }
+    if (mode === 'practice' && goals[goal][3](e)) { if (++got >= goals[goal][2]) { got = 0; pop('Nice!', w.p[0].x, 2.6, w.p[0].z, '#8df06a', true); sfx.read(); if (++goal >= goals.length) { goal = goals.length - 1; if (drill) { mode = 'pass'; skills = true; save.set('sk', '1'); kitUi(); setTimeout(() => { begin('menu'); show('kit'); }, 1500); return; } save.set('done', '1'); level = 'easy'; mode = 'pass'; setTimeout(() => { begin('play'); }, 1500); return; } } goalText(); }
   }
 }
 const last_ = [null, null];
@@ -97,7 +106,7 @@ const pilot = new URLSearchParams(location.search).has('auto') ? new Bot(0, 'mid
 const hands = p => mode === 'end' || net?.menu || w.cut ? NONE : pilot ? pilot.step(w) : rest(w, 0, input.read(p.sw, !p.off && (w.phase === 'serve' ? w.server === 0 && w.T > 24 : w.phase === 'rally' && w.last === 1 && !w.sh.net)), memo);
 function tickNet() { const old = snap(); if (!net.duel?.tick(() => mine = hands(w.p[0]))) return false; prev = old; w = net.duel.view(); w.ev = net.duel.events(); events(); return true; }
 function tick() { if (net && mode !== 'menu') return tickNet(); // หลังหน้ารอยังเป็นบอทเล่นกันให้ดู
-  prev = snap(); const inp = w.p.map((p, i) => bots[i] ? bots[i].step(w) : hands(p)); mine = inp[0]; if (mode === 'practice') w.p[0].st = 100; step(w, inp); events(); return true; }
+  prev = snap(); const inp = w.p.map((p, i) => bots[i] ? bots[i].step(w) : hands(p)); mine = inp[0]; if (mode === 'practice') { w.p[0].st = 100; if (drill) for (const p of w.p) { p.en = p.ug = 100; p.did = 0; } } step(w, inp); events(); return true; }
 const memo = {}; let mine = NONE, ratio = 1;
 const mix = (a, b, k) => a + (b - a) * k;
 function draw(k, dt) {
@@ -144,7 +153,7 @@ function size() { const W = innerWidth, H = innerHeight; if (W && H) sc.fit(W, H
 /* ---------- ปุ่มเมนู ---------- */
 const snd = () => { for (const id of ['#snd', '#snd2']) $(id).textContent = 'Sound: ' + (sound ? 'on' : 'off'); $('#mute').setAttribute('aria-pressed', !sound); setSound(sound); }, chips = () => document.querySelectorAll('[data-to]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.to === to)));
 document.addEventListener('pointerdown', wake, true); document.addEventListener('keydown', wake, true); document.addEventListener('click', e => { if (e.target.closest('.btn,.chip,.tool')) sfx.tap(); });
-$('#goPractice').onclick = () => begin('practice'); document.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { level = b.dataset.lv; save.set('lv', level); begin('play'); }); document.querySelectorAll('[data-to]').forEach(b => b.onclick = () => { to = +b.dataset.to; save.set('to', to); chips(); });
+$('#goPractice').onclick = () => { drill = false; begin('practice'); }; $('#goDrill').onclick = () => { drill = true; begin('practice'); }; document.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { level = b.dataset.lv; save.set('lv', level); begin('play'); }); document.querySelectorAll('[data-to]').forEach(b => b.onclick = () => { to = +b.dataset.to; save.set('to', to); chips(); });
 const mute = () => { sound = !sound; save.set('snd', sound ? '1' : '0'); snd(); }; $('#snd').onclick = $('#snd2').onclick = mute; $('#mute').onclick = e => { e.currentTarget.blur(); mute(); };
 let was = 'play'; const halt = () => { if (net && mode === 'play') { net.menu = true; $('#stopT').textContent = 'The match keeps going'; $('#quit').textContent = 'Leave the match'; show('stop'); input.on = false; input.clear(); return; } if (mode !== 'play' && mode !== 'practice') return; $('#stopT').textContent = 'Paused'; $('#quit').textContent = 'Back to menu'; was = mode; mode = 'stop'; show('stop'); input.clear(); };
 $('#pause').onclick = halt; $('#resume').onclick = () => { if (net) { net.menu = false; show(''); return; } mode = was; show(''); last = performance.now(); acc = 0; }; $('#quit').onclick = $('#home').onclick = () => begin('menu'); $('#again').onclick = () => net ? net.ready() : begin('play');

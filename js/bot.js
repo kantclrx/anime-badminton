@@ -79,5 +79,8 @@ export class Bot {
 export class Coach extends Bot {
   constructor(i, seed) { super(i, 'easy', seed); this.L = { ...this.L, eye: 5, legs: 1 }; this.attack = false; }
   step(w) { this.trust = this.attack ? .2 : 1; return super.step(w); }
-  choose(w, p, foe, m) { const R = this.r, x = (R() < .5 ? -1 : 1) * (.25 + R() * .3), k = this.attack && m.y > 1.9 ? ['hard', x * 1.5, 0] : ['soft', x, -.8]; this.c = { lead: 32, real: k, show: k, turn: 99, slice: 0 }; }
+  // ด่านฝึกสกิล: want = สกิลที่ครูต้องใช้ใส่ลูกถัดไป   trick = ครูหลอกทุกลูก ให้เราได้ลองตั้งตัว
+  skills(w, p, foe, out) { if (this.want && w.phase === 'rally' && p.sw?.t === 3 && !p.arm) { const k = p.kit.indexOf(this.want) + 1; if (ready(p, k)) out.use = k; } }
+  choose(w, p, foe, m) { const R = this.r; if (this.trick) { const x = R() < .5 ? -.7 : .7; this.c = { lead: 32, real: ['soft', -x, -.2], show: ['soft', x, -.2], turn: 8, slice: 0 }; return; }
+    const x = (R() < .5 ? -1 : 1) * (.25 + R() * .3), k = this.attack && m.y > 1.9 ? ['hard', x * 1.5, 0] : ['soft', x, -.8]; this.c = { lead: 32, real: k, show: k, turn: 99, slice: 0 }; }
 }
