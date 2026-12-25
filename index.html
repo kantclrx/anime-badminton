@@ -30,7 +30,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 .stam i{display:block;height:100%;background:#8df06a;transform-origin:0 0}.stam.low i{background:#ffb02e}
 #stMe{left:calc(var(--l) + 8px)}#stFoe{left:calc(var(--l) + 120px)}#stFoe i{transform-origin:100% 0}
 .tool{position:absolute;top:var(--t);min-width:44px;height:44px;border-radius:10px;background:rgba(18,22,58,.72);font-weight:600;font-size:14px;padding:0 12px}
-#pause{right:var(--r)}#full{right:calc(var(--r) + 72px);width:44px;padding:0;display:grid;place-items:center}#pause{min-width:64px}
+#pause{right:var(--r)}#full{right:calc(var(--r) + 72px);width:44px;padding:0;display:grid;place-items:center}#pause{min-width:64px}#mute{right:calc(var(--r) + 124px);width:44px;padding:0;display:grid;place-items:center}#mute .x{display:none}#mute[aria-pressed=true] .x{display:block}#mute[aria-pressed=true] .w{display:none}#mute[aria-pressed=true]{color:var(--sun)}@media (orientation:portrait){#mute{right:var(--r);top:calc(var(--t) + 52px)}}
 #note{position:absolute;left:50%;top:calc(var(--t) + 54px);transform:translateX(-50%);z-index:5;background:var(--ink);border-left:6px solid var(--sun);padding:8px 16px;font-size:15px;max-width:84vw;width:max-content}
 .pc #c{cursor:crosshair}.pc .touch,#game:not(.pc) .mouse{display:none}
 /* ปุ่ม */
@@ -87,6 +87,7 @@ table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:ta
     <button class="act" id="soft"><b>SOFT</b><small>drop, clear</small></button>
     <div id="keys" hidden><b>Mouse:</b> WASD run, point at a spot, left click HARD, right click SOFT<br><b>Keys only:</b> J HARD, K SOFT, WASD aims, Shift = near the line</div>
     <div id="turn">Turn your phone sideways for easier controls</div>
+    <button class="tool" id="mute" aria-label="Mute sound" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8v6h3.5L11 18V4L6.5 8z" fill="currentColor"/><path class="w" d="M14.5 8a4.2 4.2 0 0 1 0 6M17 5.2a8 8 0 0 1 0 11.6"/><path class="x" d="M14.5 8.5l5 5M19.5 8.5l-5 5"/></svg></button>
     <button class="tool" id="full" aria-label="Full screen" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 7V2h5M13 2h5v5M18 13v5h-5M7 18H2v-5"/></svg></button>
     <button class="tool" id="pause">Pause</button>
     <div id="net" role="status" hidden></div>
