@@ -30,7 +30,7 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
 .stam i{display:block;height:100%;background:#8df06a;transform-origin:0 0}.stam.low i{background:#ffb02e}
 #stMe{left:calc(var(--l) + 8px)}#stFoe{left:calc(var(--l) + 120px)}#stFoe i{transform-origin:100% 0}
 .tool{position:absolute;top:var(--t);min-width:44px;height:44px;border-radius:10px;background:rgba(18,22,58,.72);font-weight:600;font-size:14px;padding:0 12px}
-#pause{right:var(--r)}#full{right:calc(var(--r) + 72px);width:44px;padding:0;display:grid;place-items:center}#pause{min-width:64px}#mute{right:calc(var(--r) + 124px);width:44px;padding:0;display:grid;place-items:center}#mute .x{display:none}#mute[aria-pressed=true] .x{display:block}#mute[aria-pressed=true] .w{display:none}#mute[aria-pressed=true]{color:var(--sun)}@media (orientation:portrait){#mute{right:var(--r);top:calc(var(--t) + 52px)}}
+#pause{right:var(--r)}#full{right:calc(var(--r) + 72px);width:44px;padding:0;display:grid;place-items:center}#pause{min-width:64px}#mute{right:calc(var(--r) + 124px);width:44px;padding:0;display:grid;place-items:center}#mute .x{display:none}#mute[aria-pressed=true] .x{display:block}#mute[aria-pressed=true] .w{display:none}#mute[aria-pressed=true]{color:var(--sun)}@media (orientation:portrait){#mute,#full{top:calc(var(--t) + 52px)}#full{right:var(--r)}#mute{right:calc(var(--r) + 52px)}}
 #note{position:absolute;left:50%;top:calc(var(--t) + 54px);transform:translateX(-50%);z-index:5;background:var(--ink);border-left:6px solid var(--sun);padding:8px 16px;font-size:15px;max-width:84vw;width:max-content}
 .pc #c{cursor:crosshair}.pc .touch,#game:not(.pc) .mouse{display:none}
 /* ปุ่ม */
