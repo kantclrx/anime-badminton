@@ -31,7 +31,7 @@ const swing = s => s === null || (nums(s, ['t', 'slice'], 1e5) && btn(s.btn) && 
 export function readWorld(s) {
   try {
     if (!s || !['serve', 'rally', 'point', 'over'].includes(s.phase) || !nums(s, ['t', 'T', 'hits'], 1e7) || !int(s.to, 1, 30) || !int(s.server, 0, 1) || !int(s.last, -1, 1) || !Array.isArray(s.score) || s.score.length !== 2 || !s.score.every(v => int(v, 0, 40)) || s.practice) return null;
-    if (!Array.isArray(s.p) || s.p.length !== 2 || !s.p.every((p, i) => p.team === i && nums(p, ['x', 'z', 'vx', 'vz', 'st', 'off', 'trip', 'split'], 1e4) && swing(p.sw) && num(p.en, 100) && num(p.ug, 100) && int(p.arm, 0, 3) && int(p.eye, 0, 2) && int(p.tempo, 0, 9) && int(p.cuts, 0, 1e4) && (p.kit === null || goodKit(p.kit))) || !int(s.cut, 0, 90)) return null;
+    if (!Array.isArray(s.p) || s.p.length !== 2 || !s.p.every((p, i) => p.team === i && nums(p, ['x', 'z', 'vx', 'vz', 'st', 'off', 'trip', 'split'], 1e4) && swing(p.sw) && num(p.en, 100) && num(p.ug, 100) && int(p.did, 0, 1) && int(p.arm, 0, 3) && int(p.eye, 0, 2) && int(p.tempo, 0, 9) && int(p.cuts, 0, 1e4) && (p.kit === null || goodKit(p.kit))) || !int(s.cut, 0, 90)) return null;
     const h = s.sh; if (h !== null) { if (!nums(h, ['x', 'y', 'z', 'n'], 1e4) || !num(h.rate, 5) || !int(h.by, 0, 1) || (h.kind !== '' && !Object.hasOwn(NAMES, h.kind)) || (h.o && !(fly_(h.o) && fly_(h) && (h.skill === '' || Object.hasOwn(SKILLS, h.skill)) && (h.lie === null || fly_(h.lie)) && int(h.end, 0, 2000)))) return null; } if (s.phase === 'rally' && !h?.o) return null;
     return { ...s, ev: [] };
   } catch { return null; }

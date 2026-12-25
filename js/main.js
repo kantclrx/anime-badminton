@@ -44,7 +44,7 @@ function dress() {
   const k = w.p[0].kit; $('#skills').hidden = !k; if (!k) return; document.querySelectorAll('.sk').forEach((b, i) => { b.innerHTML = svg(k[i]) + `<kbd>${'QER'[i]}</kbd>`; b.style.setProperty('--c', SKILLS[k[i]].color); b.setAttribute('aria-label', SKILLS[k[i]].name); });
   const g = $('#goal'), f = w.p[1].kit; if (f && mode === 'play') { g.hidden = false; g.children[0].textContent = 'They carry'; g.children[1].textContent = f.map(id => SKILLS[id].name).join(', '); }
 }
-function gauges() { const p = w.p[0]; if (!p.kit) return; document.querySelectorAll('.sk').forEach((b, i) => { const S = SKILLS[p.kit[i]], v = Math.min(100, (S.ult ? p.ug : p.en) / S.cost * 100); b.style.setProperty('--k', v.toFixed(0)); b.classList.toggle('rdy', ready(p, i + 1)); b.classList.toggle('on', p.arm === i + 1 || (p.kit[i] === 'eye' && p.eye > 0) || (p.kit[i] === 'tempo' && p.tempo > 0)); }); }
+function gauges() { const p = w.p[0]; if (!p.kit) return; document.querySelectorAll('.sk').forEach((b, i) => { const S = SKILLS[p.kit[i]], v = Math.min(100, (S.ult ? p.ug : p.en) / S.cost * 100); b.style.setProperty('--k', v.toFixed(0)); b.classList.toggle('rdy', ready(p, i + 1)); b.classList.toggle('used', !S.ult && !!p.did); b.classList.toggle('on', p.arm === i + 1 || (p.kit[i] === 'eye' && p.eye > 0) || (p.kit[i] === 'tempo' && p.tempo > 0)); }); }
 const hudKeys = () => { const k = input.used === 'keys'; $('#hud').classList.toggle('keysmode', k); $('#keys').hidden = !k; $('#game').classList.toggle('pc', k); };
 const GOALS = [
   ['Get it over the net', 'Press HARD or SOFT while the shuttle is coming. No need to run.', 4, e => e.k === 'hit' && e.i === 0 && !e.kind.startsWith('serve')],

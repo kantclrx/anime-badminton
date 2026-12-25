@@ -22,14 +22,14 @@ export const NAMES = { smash: 'smash', drive: 'drive', whip: 'fast lift', clear:
 export const NONE = { x: 0, y: 0, hard: false, soft: false, slice: 0, use: 0 };
 
 export function newWorld({ to = 11, server = 0, teams = [0, 1], practice = false, kits = null } = {}) {
-  const w = { t: 0, phase: 'serve', T: 0, to, score: [0, 0], server, last: -1, hits: 0, practice, sh: null, ev: [], cut: 0, p: teams.map((team, i) => ({ team, kit: kits?.[i] || null, en: 0, ug: 0, arm: 0, eye: 0, tempo: 0, cuts: 0, x: 0, z: 0, vx: 0, vz: 0, st: 100, sw: null, off: 0, trip: 0, split: 0, tx: 0, tz: 0 })) };
+  const w = { t: 0, phase: 'serve', T: 0, to, score: [0, 0], server, last: -1, hits: 0, practice, sh: null, ev: [], cut: 0, p: teams.map((team, i) => ({ team, kit: kits?.[i] || null, en: 0, ug: 0, did: 0, arm: 0, eye: 0, tempo: 0, cuts: 0, x: 0, z: 0, vx: 0, vz: 0, st: 100, sw: null, off: 0, trip: 0, split: 0, tx: 0, tz: 0 })) };
   place(w); return w;
 }
 export const sideOf = p => p.team ? -1 : 1;
 function place(w) {
   const right = w.score[w.server] % 2 === 0 ? 1 : -1;
   for (const p of w.p) { const s = sideOf(p), sv = p.team === w.server; Object.assign(p, { x: s * right * (sv ? 1 : 1.25), z: s * (sv ? 2.6 : 4.1), vx: 0, vz: 0, sw: null, off: 0, trip: 0, split: 0, arm: 0, eye: 0 }); }
-  w.sh = null; w.last = -1; w.hits = 0; w.phase = 'serve'; w.T = 0; w.ev.push({ k: 'serve', team: w.server });
+  w.sh = null; w.last = -1; w.hits = 0; w.phase = 'serve'; w.T = 0; for (const p of w.p) p.did = 0; w.ev.push({ k: 'serve', team: w.server });
 }
 export const serverOf = w => w.p.find(p => p.team === w.server);
 
@@ -108,8 +108,8 @@ function strike(w, i, inp) {
   }
 }
 const gain = (p, n) => { if (p.kit) { p.en = M.min(100, p.en + n); p.ug = M.min(100, p.ug + n * ULTGAIN); } };
-export const ready = (p, slot) => { const S = SKILLS[p.kit?.[slot - 1]]; return !!S && (S.ult ? p.ug : p.en) >= S.cost; };
-const pay = (p, id) => { const S = SKILLS[id]; if (S.ult) p.ug -= S.cost; else p.en -= S.cost; };
+export const ready = (p, slot) => { const S = SKILLS[p.kit?.[slot - 1]]; return !!S && (S.ult ? p.ug >= S.cost : !p.did && p.en >= S.cost); }; // สกิลธรรมดาใช้ได้แต้มละครั้ง   ท่าไม้ตายไม่นับ
+const pay = (p, id) => { const S = SKILLS[id]; if (S.ult) p.ug -= S.cost; else { p.en -= S.cost; p.did = 1; if (p.arm && !SKILLS[p.kit[p.arm - 1]].ult) p.arm = 0; } };
 // ภาพตัดเข้าท่า: ทั้งสองเครื่องหยุดเวลาเท่ากัน
 function cutIn(w, i, id) { const p = w.p[i]; w.cut = CUT[M.min(p.cuts, 1)]; p.cuts++; w.ev.push({ k: 'ult', i, id, ticks: w.cut }); }
 function use(w, i, slot) {
