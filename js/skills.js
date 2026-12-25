@@ -21,7 +21,7 @@ export const BASIC = Object.keys(SKILLS).filter(k => !SKILLS[k].ult), ULTS = Obj
 export const MINE = ['twin', 'step', 'tempo'], RIVAL = ['swerve', 'eye', 'vanish'];
 export const CUT = [90, 30]; // ภาพตัดเข้าท่า: ครั้งแรกของแมตช์ 1.5 วินาที ครั้งต่อไป 0.5
 // พลังได้จากฝีมือเท่านั้น ไม่แจกตอนโดนนำ   ตีโดนเฉยๆ ไม่ได้พลัง หลอกติดได้มากสุด
-// ท่าไม้ตายมีหลอดของตัวเอง โตช้ากว่า (ULTGAIN) สกิลจึงไม่แย่งพลังไป
-export const ULTGAIN = .85;
+// ท่าไม้ตายมีหลอดของตัวเอง ได้ราวแมตช์ละครั้ง สกิลจึงไม่แย่งพลังไป
+export const ULTGAIN = 1.2;
 export const GAIN = { hit: 0, clean: 3, long: 1, place: 2, fool: 9, read: 6 };
 export const goodKit = k => Array.isArray(k) && k.length === 3 && k[0] !== k[1] && BASIC.includes(k[0]) && BASIC.includes(k[1]) && ULTS.includes(k[2]);
