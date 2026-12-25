@@ -142,10 +142,10 @@ function frame(t) {
 function size() { const W = innerWidth, H = innerHeight; if (W && H) sc.fit(W, H, ratio); }
 
 /* ---------- ปุ่มเมนู ---------- */
-const snd = () => { for (const id of ['#snd', '#snd2']) $(id).textContent = 'Sound: ' + (sound ? 'on' : 'off'); setSound(sound); }, chips = () => document.querySelectorAll('[data-to]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.to === to)));
+const snd = () => { for (const id of ['#snd', '#snd2']) $(id).textContent = 'Sound: ' + (sound ? 'on' : 'off'); $('#mute').setAttribute('aria-pressed', !sound); setSound(sound); }, chips = () => document.querySelectorAll('[data-to]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.to === to)));
 document.addEventListener('pointerdown', wake, true); document.addEventListener('keydown', wake, true); document.addEventListener('click', e => { if (e.target.closest('.btn,.chip,.tool')) sfx.tap(); });
 $('#goPractice').onclick = () => begin('practice'); document.querySelectorAll('[data-lv]').forEach(b => b.onclick = () => { level = b.dataset.lv; save.set('lv', level); begin('play'); }); document.querySelectorAll('[data-to]').forEach(b => b.onclick = () => { to = +b.dataset.to; save.set('to', to); chips(); });
-$('#snd').onclick = $('#snd2').onclick = () => { sound = !sound; save.set('snd', sound ? '1' : '0'); snd(); };
+const mute = () => { sound = !sound; save.set('snd', sound ? '1' : '0'); snd(); }; $('#snd').onclick = $('#snd2').onclick = mute; $('#mute').onclick = e => { e.currentTarget.blur(); mute(); };
 let was = 'play'; const halt = () => { if (net && mode === 'play') { net.menu = true; $('#stopT').textContent = 'The match keeps going'; $('#quit').textContent = 'Leave the match'; show('stop'); input.on = false; input.clear(); return; } if (mode !== 'play' && mode !== 'practice') return; $('#stopT').textContent = 'Paused'; $('#quit').textContent = 'Back to menu'; was = mode; mode = 'stop'; show('stop'); input.clear(); };
 $('#pause').onclick = halt; $('#resume').onclick = () => { if (net) { net.menu = false; show(''); return; } mode = was; show(''); last = performance.now(); acc = 0; }; $('#quit').onclick = $('#home').onclick = () => begin('menu'); $('#again').onclick = () => net ? net.ready() : begin('play');
 $('#copy').onclick = async () => { const m = $('#copyMsg'); try { await navigator.clipboard.writeText(stat.text); m.textContent = 'Copied. Paste it in the chat.'; } catch { m.textContent = stat.text; m.style.whiteSpace = 'pre-line'; } };
@@ -156,7 +156,7 @@ async function goFull() {
   catch { const n = $('#note'); n.hidden = false; clearTimeout(goFull.t); goFull.t = setTimeout(() => { n.hidden = true; }, 3500); }
 }
 $('#full').onclick = $('#full2').onclick = e => { e.currentTarget.blur(); goFull(); }; for (const k of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(k, fullUi);
-addEventListener('keydown', e => { if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) goFull(); if (e.code === 'Escape') mode === 'stop' || net?.menu ? $('#resume').click() : halt(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!net) halt(); sleep(); } else wake_(); }); const wake_ = () => { last = performance.now(); }; 
+addEventListener('keydown', e => { const plain = !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey; if (e.code === 'KeyF' && plain) goFull(); if (e.code === 'KeyM' && plain) mute(); if (e.code === 'Escape') mode === 'stop' || net?.menu ? $('#resume').click() : halt(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!net) halt(); sleep(); } else wake_(); }); const wake_ = () => { last = performance.now(); }; 
 input.ground = sc.toGround; input.depth = (btn, y) => { const p = w.p[0], v = p.sw, m = v?.m; if (!m) return 3.5 - y * 3; return -plan(p, m.y, m.z, btn, 0, y, Math.min(1, (v.t + m.j - w.sh.n) / T.charge) * (p.st < T.tiredAt ? .6 : 1), 1).z; }; input.onpress = hudKeys; addEventListener('keydown', () => { if (input.on) hudKeys(); });
 addEventListener('resize', size); ratio = Math.min(2, devicePixelRatio || 1); if (matchMedia('(hover:hover) and (pointer:fine)').matches) { input.used = 'keys'; $('#game').classList.add('pc'); }
 // เล่นกับเพื่อน: ปุ่มขึ้นเฉพาะบนเว็บที่มีตัวส่งต่อ   เปิดจากลิงก์ห้องก็เข้าห้องเลย
