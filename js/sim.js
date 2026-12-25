@@ -160,7 +160,7 @@ function drift(w) { for (const p of w.p) { const v = M.hypot(p.vx, p.vz), k = v 
 
 function serve(w, inp) {
   const i = w.p.findIndex(p => p.team === w.server), p = w.p[i], n = inp[i] || NONE, s = sideOf(p);
-  w.sh = { x: p.x + s * .2, y: 1.02, z: p.z - s * .45, rate: 1, net: 0, by: i, kind: '', n: 0 };
+  w.sh = { x: p.x + s * .04, y: 1.02, z: p.z - s * .45, rate: 1, net: 0, by: i, kind: '', n: 0 };
   if (!p.sw && w.T > 24 && (n.hard || n.soft)) p.sw = { t: 0, btn: n.hard ? 'hard' : 'soft', slice: 0, log: [], seen: { btn: n.hard ? 'hard' : 'soft', x: 0, y: 0 }, m: null, serve: true };
   if (p.sw && p.sw.t >= 15) {
     const right = p.x * s > 0 ? 1 : -1, x = M.max(-2.4, M.min(-.15, -1.3 + n.x * right * 1.1)) * right * s, long = p.sw.btn === 'hard';
