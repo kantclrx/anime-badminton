@@ -14,6 +14,7 @@ export class Online {
     history.replaceState(null, '', location.pathname + location.search + '#r=' + this.name); this.duel = this.seat === 0 ? this.fresh(0) : null; if (this.made) keep(this.name, '0');
     const share = () => { const d = { title: 'Badminton', text: 'Play me at badminton!', url: this.url }; if (navigator.share) navigator.share(d).catch(() => { }); else this.copy(); };
     $('#share').onclick = share; $('#copyLink').onclick = () => this.copy(); $('#ready').onclick = () => this.ready();
+    this.seen = () => this.awake(); document.addEventListener('visibilitychange', this.seen); this.awake();
     this.timer = setInterval(() => this.pulse(), 100); this.paint(); relay.join(this.name).then(r => { if (!this.live) return r.leave(); this.room = r; this.since = performance.now(); const bad = e => this.fail(e.code); r.onPeers(() => this.hear(), bad); r.onConnection(up => { if (up) this.since = performance.now(); this.up = up; this.duel?.link(up); }, bad); }, e => this.fail(e.code));
   }
   // openExternalBrowser: ให้ LINE เปิดในเบราว์เซอร์จริง
@@ -22,8 +23,13 @@ export class Online {
   fail(code) { this.error = WHY[code] || WHY.down; this.room = null; if (this.mode() === 'play') { this.show('room'); } this.paint(); }
   fresh(me) { const d = new Duel({ me, to: this.to, kit: me || this.skills() ? this.kit() : null }); d.onstart = f => { this.met = true; if (f || this.mode() !== 'play') this.begin(d); }; d.link(!!this.up || !this.room); return d; }
   setTo(n) { this.to = n; if (this.duel && !this.duel.me) this.duel.to = n; }
-  ready() { this.duel?.ready(); this.paint(); }
-  leave() { this.live = false; clearInterval(this.timer); this.room?.leave(); this.room = null; history.replaceState(null, '', location.pathname + location.search); }
+  // นั่งรอเพื่อนโดยไม่แตะจอ มือถือจะดับจอเองแล้วหลุดจากห้อง   ขอให้จอเปิดค้างไว้ เครื่องไม่ให้ก็เล่นต่อได้ตามปกติ
+  awake() {
+    if (!this.live || document.hidden || this.lock || !navigator.wakeLock) return; this.lock = 'asking';
+    navigator.wakeLock.request('screen').then(l => { if (!this.live) return l.release(); this.lock = l; l.addEventListener('release', () => { this.lock = null; }); }, () => { this.lock = null; });
+  }
+  ready() { this.awake(); this.duel?.ready(); this.paint(); }
+  leave() { this.live = false; document.removeEventListener('visibilitychange', this.seen); this.lock?.release?.(); clearInterval(this.timer); this.room?.leave(); this.room = null; history.replaceState(null, '', location.pathname + location.search); }
   // ที่นั่ง 0 = คนสร้างห้อง 1 = เพื่อน   มาจากลิงก์ก็นั่งที่ว่าง ที่ของคนที่หายไปเกิน 3 วินาทีถือว่าว่าง
   sit() {
     const t = performance.now(), me = this.room.peers().find(p => p.isMe)?.peer || '', near = this.room.peers().filter(p => !p.isMe && t - p.updatedAt < OLD && Number.isInteger(p.presence.r));
