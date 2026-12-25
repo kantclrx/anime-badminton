@@ -120,7 +120,7 @@ table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:ta
       <button class="btn p" id="goPractice">Practice first <small>about 2 min</small></button>
       <button class="btn" id="goFriend" hidden>Play a friend <small>send a link</small></button>
       <div class="bots"><button class="btn" data-lv="easy">Easy bot <small>falls for feints</small></button><button class="btn" data-lv="mid">Medium bot <small>starts to fool you</small></button><button class="btn" data-lv="hard">Hard bot <small>learns your habits</small></button></div>
-      <div class="row"><span>Play to</span><button class="chip" data-to="5">5 pts</button><button class="chip" data-to="11">11 pts</button><button class="chip" id="snd">Sound: on</button><button class="chip" id="full2">Full screen</button><button class="chip" id="goKit">Skills: off</button></div>
+      <div class="row"><span>Play to</span><button class="chip" data-to="5">5 pts</button><button class="chip" data-to="11">11 pts</button><button class="chip" id="snd">Sound: on</button><button class="chip" id="full2">Full screen</button><button class="chip" id="goKit">Skills: off</button><button class="chip" id="lastR" title="Copy your last results" hidden>Results</button></div>
     </div></div></section>
   <section class="scr" id="room" hidden><div class="in">
     <div><h2>Play a friend</h2><p id="roomMsg" role="status"></p><p id="roomTip"></p></div>
@@ -128,14 +128,15 @@ table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:ta
       <button class="btn p" id="share">Send the link</button>
       <button class="btn p" id="ready" hidden>Ready</button>
       <button class="btn" id="copyLink">Copy the link</button>
-      <div class="row" id="roomTo"><span>Play to</span><button class="chip" data-to="5">5 pts</button><button class="chip" data-to="11">11 pts</button></div>
+      <div class="row" id="roomTo"><span>Play to</span><button class="chip" data-to="5">5 pts</button><button class="chip" data-to="11">11 pts</button><button class="chip" id="roomSk">Skills: off</button></div>
+      <button class="btn" id="roomKit" hidden>Choose my skills</button>
       <button class="btn" id="roomBack">Back to menu</button>
     </div></div></section>
   <section class="scr" id="kit" hidden><div class="in">
     <div><h2>Skills <small style="font-size:16px;font-style:normal;color:var(--sun)">test version</small></h2><div id="kitInfo" role="status"><b></b><p></p><p></p></div><p id="kitFoe"></p></div>
     <div class="go"><button class="btn p" id="kitOn">Skills: off</button><div class="lbl">Pick 2 skills</div><div class="cards" id="basic"></div><div class="lbl">Pick 1 ultimate</div><div class="cards two" id="ults"></div><div class="two2"><button class="btn" id="goDrill">Practice</button><button class="btn" id="kitBack">Done</button></div></div></div></section>
   <section class="scr" id="stop" hidden><div class="in"><h2 id="stopT">Paused</h2><div class="go"><button class="btn p" id="resume">Resume</button><button class="btn" id="snd2">Sound: on</button><button class="btn" id="quit">Back to menu</button></div></div></section>
-  <section class="scr" id="end" hidden><div class="in"><div><h2 id="endT"></h2><table id="endS"></table></div><div class="go"><button class="btn p" id="again">One more</button><button class="btn" id="home">Change level</button><button class="btn" id="copy">Copy result for Claude</button><p id="copyMsg" role="status" style="font-size:14px"></p></div></div></section>
+  <section class="scr" id="end" hidden><div class="in"><div><h2 id="endT"></h2><table id="endS"></table></div><div class="go"><button class="btn p" id="again">One more</button><button class="btn" id="endKit" hidden>Change skills</button><button class="btn" id="home">Change level</button><button class="btn" id="copy">Copy result for Claude</button><p id="copyMsg" role="status" style="font-size:14px"></p></div></div></section>
 </div>
 <script>
 // เว็บเพิ่งอัปเดต: บางเครื่องได้ไฟล์เก่ากับใหม่ปนกันแล้วเกมไม่ขึ้น   โหลดใหม่ให้เองหนึ่งครั้ง ถ้ายังไม่ได้ค่อยบอก

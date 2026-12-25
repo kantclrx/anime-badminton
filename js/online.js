@@ -1,6 +1,7 @@
 // ห้องเล่นกับเพื่อน: เข้าห้อง เลือกที่นั่ง หน้ารอ ข้อความบอกสถานะ   ตัวเน็ตจริงอยู่ใน net.js ท่อส่งอยู่ใน webroom.js
 import { Duel, rules } from './net.js';
 import { findRelay, newName } from './webroom.js';
+import { SKILLS, goodKit } from './skills.js';
 const $ = s => document.querySelector(s), OLD = 3000;
 let relay = null, look = null, VER = '';
 const seatKey = n => 'bd-seat:' + n, recall = n => { try { return sessionStorage.getItem(seatKey(n)); } catch { return null; } }, keep = (n, v) => { try { sessionStorage.setItem(seatKey(n), v); } catch { } };
@@ -22,6 +23,10 @@ export class Online {
   async copy() { try { await navigator.clipboard.writeText(this.url); this.said = 'Link copied. Paste it to your friend.'; } catch { this.said = this.url; } this.paint(); }
   fail(code) { this.error = WHY[code] || WHY.down; this.room = null; if (this.mode() === 'play') { this.show('room'); } this.paint(); }
   fresh(me) { const d = new Duel({ me, to: this.to, kit: me || this.skills() ? this.kit() : null }); d.onstart = f => { this.met = true; if (f || this.mode() !== 'play') this.begin(d); }; d.link(!!this.up || !this.room); return d; }
+  // เปลี่ยนสกิลได้จนกว่าแมตช์จะเริ่ม และระหว่างแมตช์   เปิดหรือปิดเป็นของเจ้าห้อง
+  setKit() { const d = this.duel; if (!d) return; d.kit = d.me || this.skills() ? this.kit() : null; this.paint(); }
+  get host() { return this.seat === 0; }
+  get rivalKit() { const k = this.duel?.here && this.duel.last?.kit; return goodKit(k) ? k.map(id => SKILLS[id].name).join(', ') : ''; }
   setTo(n) { this.to = n; if (this.duel && !this.duel.me) this.duel.to = n; }
   // นั่งรอเพื่อนโดยไม่แตะจอ มือถือจะดับจอเองแล้วหลุดจากห้อง   ขอให้จอเปิดค้างไว้ เครื่องไม่ให้ก็เล่นต่อได้ตามปกติ
   awake() {
@@ -54,8 +59,8 @@ export class Online {
     }
     if (mode === 'play' && d && !d.w && !d.held) this.show('room'); // กลับมาแล้วแมตช์จบไปแล้ว
     if (mode === 'end' && d) { const off = d.go || !here; $('#again').disabled = off; set($('#again'), !here ? 'Your friend is not here' : d.go ? 'Waiting for your friend...' : d.theyGo ? 'One more (they are ready)' : 'One more'); }
-    const host = this.seat === 0; $('#share').hidden = !!here || !!this.error || !host; $('#copyLink').hidden = !!here || !!this.error || !host; $('#roomTo').hidden = !host || !!this.error; $('#ready').hidden = !here || !!this.error || st === 'held'; $('#ready').disabled = !!d?.go; set($('#ready'), d?.go ? 'Waiting for your friend...' : 'Ready');
+    const host = this.seat === 0; $('#share').hidden = !!here || !!this.error || !host; $('#copyLink').hidden = !!here || !!this.error || !host; $('#roomTo').hidden = !host || !!this.error; const on = !!(host ? d?.kit : here && d?.last?.sk); $('#roomSk').hidden = !host || !!this.error; $('#roomKit').hidden = !on || !!this.error; $('#ready').hidden = !here || !!this.error || st === 'held'; $('#ready').disabled = !!d?.go; set($('#ready'), d?.go ? 'Waiting for your friend...' : 'Ready');
     set($('#roomMsg'), this.error || (this.other ? 'You two have different versions. Both of you should reload the page.' : this.full ? 'This room is full.' : !this.room || !d ? 'Connecting...' : st === 'held' ? 'Match found. You get back in after this point.' : here ? (d.go ? 'You are ready.' : d.theyGo ? 'Your friend is ready!' : 'Your friend is here!') : this.said || (host ? 'Send the link, then wait here.' : 'Waiting for your friend...')));
-    set($('#roomTip'), this.error || this.full ? '' : here ? `First to ${d.to}. Skills are ${(host ? d.kit : d.last?.sk) ? 'on' : 'off'}. Press Ready to start.` : host ? 'No sign-up. They open the link and you both press Ready.' : 'Keep this page open.');
+    set($('#roomTip'), this.error || this.full ? '' : here ? `First to ${d.to}. ${on ? `Skills are on. They carry ${this.rivalKit || '...'}.` : 'Skills are off.'} Press Ready to start.` : host ? 'No sign-up. They open the link and you both press Ready.' : 'Keep this page open.');
   }
 }
